@@ -63,7 +63,9 @@ In **Settings > Connect**, add **BookOrbit** and enter its base URL
   an account with **Book Dock Access**.
 
 **Test** checks read access to Book Dock. A read-only key can pass this check.
-BookOrbit checks write access, file format, and size on upload.
+BookOrbit checks write access, file format, and size on upload. Before enabling
+the connector for production imports, import a known supported file and
+confirm it appears in Book Dock and reaches the intended library after filing.
 
 After an import, ChaptarrNG streams each imported file to BookOrbit's Book
 Dock as a multipart `file` upload. ChaptarrNG leaves the source files in place
@@ -89,7 +91,7 @@ legacy BookLore connection after verifying the new destination. ChaptarrNG
 does not infer that a saved BookLore URL or password belongs to a different
 BookOrbit server.
 
-The unpublished retirement candidate's proxy tests cover streamed uploads,
+The connector’s proxy tests cover streamed uploads,
 redirects, credential rejection, size rejection, stopping a partial batch,
 and a later upload attempt. An isolated self-hosted BookOrbit v3.2.0 instance
 also passed a live API contract check: initial setup returned 201, login and
@@ -99,9 +101,7 @@ rejected with HTTP 400. This verifies the API and file-admission path; it does
 not verify BookOrbit's later processing of a production book or a transition
 using a real BookLore user's settings. The Bookshelf conversion fixture checks
 that a BookLore row's provider identity, settings, credentials, release-import
-trigger, and retained backup survive conversion. BookOrbit support remains
-candidate source work and is not in published `v0.9.977`; see the
-[retirement matrix](FORK_FEATURES.md#bookshelfng-parity-matrix).
+trigger, and retained backup survive conversion. The connector and key support are included in [ChaptarrNG v0.9.1032](https://github.com/snapetech-org/chaptarrng/releases/tag/v0.9.1032).
 
 ## Upstream references
 

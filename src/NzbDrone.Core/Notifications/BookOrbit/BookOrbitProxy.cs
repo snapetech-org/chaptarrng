@@ -189,21 +189,47 @@ namespace NzbDrone.Core.Notifications.BookOrbit
             }
             catch (HttpException ex)
             {
-                throw UploadFailure(path, (int)ex.Response.StatusCode);
+                throw UploadFailure(path, ex.Response);
             }
 
             if ((int)response.StatusCode < 200 || (int)response.StatusCode >= 300)
             {
-                throw UploadFailure(path, (int)response.StatusCode);
+                throw UploadFailure(path, response);
             }
 
             _logger.Info("Uploaded {0} to BookOrbit Book Dock", Path.GetFileName(path));
         }
 
-        private static WebException UploadFailure(string path, int statusCode)
+        private static WebException UploadFailure(string path, HttpResponse response)
         {
+            var statusCode = (int)response.StatusCode;
+            var guidance = "Check its Book Dock permissions, accepted formats, and upload-size limit.";
+
+            if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+            {
+                string errorCode = null;
+                try
+                {
+                    errorCode = JObject.Parse(response.Content ?? "{}")["errorCode"]?.ToString();
+                }
+                catch (JsonException)
+                {
+                    // Some proxies return a non-JSON error page.
+                }
+
+                guidance = errorCode switch
+                {
+                    "API_KEY_READ_ONLY" => "Use a read and write API key with Book Dock Access.",
+                    "API_KEYS_DISABLED" => "BookOrbit has disabled API keys. Check the server's API key policy.",
+                    "API_KEY_ROUTE_FORBIDDEN" => "This BookOrbit version does not allow API key access to this route.",
+                    "APP_ATTEST_REQUIRED" or "APP_ATTEST_INVALID" or "APP_ATTEST_KEY_UNKNOWN" =>
+                        "This BookOrbit server requires official-app attestation for this route. Use the Library Dock web interface.",
+                    _ => guidance
+                };
+            }
+
             return new WebException(
-                $"BookOrbit rejected '{Path.GetFileName(path)}' with HTTP {statusCode}. Check its Book Dock permissions, accepted formats, and upload-size limit.",
+                $"BookOrbit rejected '{Path.GetFileName(path)}' with HTTP {statusCode}. {guidance}",
                 null,
                 WebExceptionStatus.ProtocolError,
                 null);

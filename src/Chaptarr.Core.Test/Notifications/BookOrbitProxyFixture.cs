@@ -137,6 +137,29 @@ namespace Chaptarr.Core.Test.Notifications
         }
 
         [Test]
+        public void should_explain_when_a_read_only_key_cannot_upload()
+        {
+            var path = Path.GetTempFileName();
+            try
+            {
+                var settings = Settings;
+                settings.ApiKey = "test-read-only-key";
+                var transport = new DirectDownloadTestHttp();
+                transport.AddRoute(url => url.EndsWith("/book-dock/upload"), request =>
+                    throw new HttpException(request, new HttpResponse(request, new HttpHeader(),
+                        "{\"errorCode\":\"API_KEY_READ_ONLY\",\"message\":\"test-read-only-key\"}", HttpStatusCode.Forbidden)));
+
+                var failure = Assert.Throws<WebException>(() => Create(transport).UploadFiles(settings, new[] { path }));
+                Assert.That(failure.Message, Does.Contain("read and write API key"));
+                Assert.That(failure.Message, Does.Not.Contain(settings.ApiKey));
+            }
+            finally
+            {
+                File.Delete(path);
+            }
+        }
+
+        [Test]
         public void should_stop_a_batch_when_bookorbit_rejects_a_file_and_allow_a_later_retry()
         {
             var firstPath = Path.Combine(Path.GetTempPath(), $"bookorbit-{Guid.NewGuid():N}.epub");
