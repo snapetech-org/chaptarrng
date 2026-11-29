@@ -4626,7 +4626,7 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
             foreach (var work in resource.Works ?? new List<WorkResource>())
             {
                 if (work == null || work.ForeignId <= 0 ||
-                    (compatibility && work.Title.IsNullOrWhiteSpace() &&
+                    (work.Title.IsNullOrWhiteSpace() &&
                      work.Books?.Any(edition => edition != null && edition.ForeignId > 0 && edition.Title.IsNotNullOrWhiteSpace()) != true))
                 {
                     continue;
@@ -4673,7 +4673,7 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
                     }
 
                     // Must have at least one edition with an ISBN
-                    var hasIsbn = work.Books?.Any(b => !string.IsNullOrWhiteSpace(b.Isbn13)) ?? false;
+                    var hasIsbn = work.Books?.Any(b => b != null && !string.IsNullOrWhiteSpace(b.Isbn13)) ?? false;
                     if (!hasIsbn)
                     {
                         logger.Debug("  AUTO-EXCLUDING work '{0}' - No ISBN in any edition", work.Title ?? "[NO TITLE]");
@@ -4802,17 +4802,23 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
         {
             var compatibility = string.Equals(provider, "hardcover", StringComparison.OrdinalIgnoreCase) &&
                 _configService.BookshelfMatchCompatibility;
-            var editionResources = resource.Books;
-            if (compatibility)
+            // A provider can return an incomplete edition anywhere in an
+            // author's catalogue. Skip only unusable editions, in both native
+            // and compatibility mapping, before title cleanup and popularity
+            // selection; one malformed edition must not reject the author.
+            var editionResources = resource.Books?.Where(edition => edition != null && edition.ForeignId > 0 &&
+                edition.Title.IsNotNullOrWhiteSpace()).ToList() ?? new List<BookResource>();
+            var skippedEditions = (resource.Books?.Count ?? 0) - editionResources.Count;
+            if (skippedEditions > 0)
             {
-                editionResources = resource.Books?.Where(edition => edition != null && edition.ForeignId > 0 &&
-                    edition.Title.IsNotNullOrWhiteSpace()).ToList() ?? new List<BookResource>();
+                logger.Warn("Skipped {0} editions without a usable id or title for {1} work {2}",
+                    skippedEditions, provider, resource.ForeignId);
             }
 
             var title = resource.Title;
             if (compatibility)
             {
-                title = title.IsNotNullOrWhiteSpace() ? title.CleanSpaces() : editionResources.FirstOrDefault()?.Title.CleanSpaces();
+                title = title.IsNotNullOrWhiteSpace() ? title.CleanSpaces() : editionResources.FirstOrDefault()?.Title.CleanSpaces() ?? string.Empty;
             }
 
             // Remove series information from title if present
@@ -4963,7 +4969,10 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
 
         private static int GetAuthorId(WorkResource b)
         {
-            return b.Books.OrderByDescending(x => x.RatingCount * x.AverageRating).FirstOrDefault(x => x.Contributors.Any())?.Contributors.First().ForeignId ?? 0;
+            return b.Books?.Where(edition => edition != null)
+                .OrderByDescending(edition => edition.RatingCount * edition.AverageRating)
+                .SelectMany(edition => edition.Contributors ?? new List<ContributorResource>())
+                .FirstOrDefault(contributor => contributor != null)?.ForeignId ?? 0;
         }
 
         private static bool IsAuthorContributor(WorkResource work, int authorForeignId)
@@ -4976,7 +4985,7 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
             // Check if the author appears as a contributor in ANY edition of this work
             foreach (var book in work.Books)
             {
-                if (book.Contributors != null && book.Contributors.Any(c => c.ForeignId == authorForeignId))
+                if (book?.Contributors != null && book.Contributors.Any(c => c != null && c.ForeignId == authorForeignId))
                 {
                     return true;
                 }
