@@ -4,9 +4,9 @@
     "net11.0": {
       "DryIoc.dll": {
         "type": "Direct",
-        "requested": "[5.4.3, )",
-        "resolved": "5.4.3",
-        "contentHash": "yhXOG3SOxeWYxBAWskNRDD8fzw5hriEawv4VN4WKaFHOuubiop4kxe2rkWTEyCnTgRVgxVUSQCDBBkZqwPm1iQ=="
+        "requested": "[6.0.0, )",
+        "resolved": "6.0.0",
+        "contentHash": "iGGrxNjijL4hY6faWZ7cfZzgWRsDt1YCo2IF+PhtkzNa14IVQ2NL9e3OSSodMp4J7FOXRvAGZqHk/RsSwTo4aA=="
       },
       "IPAddressRange": {
         "type": "Direct",
