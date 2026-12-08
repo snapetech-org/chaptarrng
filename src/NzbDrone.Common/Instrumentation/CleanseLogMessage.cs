@@ -76,9 +76,9 @@ namespace NzbDrone.Common.Instrumentation
 
         public static string Cleanse(string message)
         {
-            if (message.IsNullOrWhiteSpace())
+            if (message == null)
             {
-                return message;
+                return null;
             }
 
             foreach (var regex in CleansingRules)
@@ -103,11 +103,14 @@ namespace NzbDrone.Common.Instrumentation
 
             message = CleanseRemoteIPRegex.Replace(message, CleanseRemoteIP);
 
-            message = message.Replace("\r", "\\r")
-                             .Replace("\n", "\\n")
-                             .Replace("\u0085", "\\u0085")
+            // Neutralise Unicode line/paragraph separators first, then CR/LF last. The
+            // final replacement must be a line-break sanitizer so the returned value is
+            // recognised as clean (and no residual newline can forge a log line).
+            message = message.Replace("\u0085", "\\u0085")
                              .Replace("\u2028", "\\u2028")
-                             .Replace("\u2029", "\\u2029");
+                             .Replace("\u2029", "\\u2029")
+                             .Replace("\r", "\\r")
+                             .Replace("\n", "\\n");
 
             return message;
         }

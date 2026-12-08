@@ -88,13 +88,17 @@ namespace NzbDrone.Core.Blocklisting
             }
 
             var sortKey = pagingSpec.SortKey?.Trim();
+
+            // Author-qualified sorting is only ever enabled by the strict allowlist
+            // below; any other user-supplied sort key falls back to the base table so a
+            // caller cannot steer the query path.
+            if (sortKey.IsNotNullOrWhiteSpace() && IsAuthorSortKey(sortKey))
+            {
+                return GetPagedSortedByAuthor(pagingSpec);
+            }
+
             if (sortKey.IsNotNullOrWhiteSpace() && sortKey.Contains('.'))
             {
-                if (IsAuthorSortKey(sortKey))
-                {
-                    return GetPagedSortedByAuthor(pagingSpec);
-                }
-
                 // Blocklist paging does not join any other tables; qualified sort keys will break SQL ordering.
                 // Fall back to base-table sorting to ensure the blocklist always loads.
                 pagingSpec.SortKey = nameof(Blocklist.Date);
