@@ -963,7 +963,7 @@ test('StartOS candidate uses the patched SDK 3 dependency contract and documents
   assert.equal(packageJson.dependencies['@start9labs/start-sdk'], '3.1.0');
   assert.equal(packageLock.packages[''].dependencies['@start9labs/start-sdk'], '3.1.0');
   assert.equal(packageLock.packages['node_modules/@start9labs/start-sdk'].version, '3.1.0');
-  assert.equal(packageJson.overrides['@typescript-eslint/typescript-estree'].minimatch, '11.0.1');
+  assert.equal(packageJson.overrides.minimatch, '11.0.11');
   for (const [path, dependency] of Object.entries(packageLock.packages)) {
     if (!path.endsWith('/minimatch')) continue;
     const [major, minor, patch] = dependency.version.split('.').map(Number);
