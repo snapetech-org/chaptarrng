@@ -23,9 +23,8 @@
   "overrides": {
     "@start9labs/start-sdk": "$@start9labs/start-sdk",
     "fast-xml-parser": "5.12.0",
-    "@typescript-eslint/typescript-estree": {
-      "minimatch": "11.0.1"
-    },
-    "picomatch": "npm:@ryotsu/picomatch@4.0.7-a"
+    "picomatch": "npm:@ryotsu/picomatch@4.0.7-a",
+    "cross-spawn": "7.1.1",
+    "minimatch": "11.0.11"
   }
 }
