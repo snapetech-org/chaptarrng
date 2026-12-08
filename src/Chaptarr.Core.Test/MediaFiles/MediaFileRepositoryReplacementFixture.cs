@@ -99,14 +99,15 @@ namespace Chaptarr.Core.Test.MediaFiles
             WithRepository((repository, _) =>
             {
                 var searchedAt = new DateTime(2026, 1, 4, 5, 6, 7, DateTimeKind.Utc);
-                var file = NewFile("/library/author/previously-searched.epub");
+                var libraryPath = Path.Combine(TestContext.CurrentContext.WorkDirectory, "scan-library");
+                var file = NewFile(Path.Combine(libraryPath, "author", "previously-searched.epub"));
                 file.Size = 123;
                 file.EditionId = 0;
                 file.LastRemoteSearchTime = searchedAt;
 
                 Assert.That(repository.InsertManyIgnoreDuplicatePaths(new List<BookFile> { file }), Is.EqualTo(1));
 
-                var scanned = repository.GetFileStatsWithBasePath("/library", mediaType);
+                var scanned = repository.GetFileStatsWithBasePath(libraryPath, mediaType);
 
                 Assert.That(scanned, Has.Count.EqualTo(1));
                 Assert.That(scanned[0].LastRemoteSearchTime, Is.EqualTo(searchedAt),
