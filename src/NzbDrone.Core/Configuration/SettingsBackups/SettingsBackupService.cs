@@ -1860,7 +1860,7 @@ namespace NzbDrone.Core.Configuration.SettingsBackups
             // Always offer the configured backup folder (Settings -> General -> Backups).
             // It may be an absolute mount such as /backups, otherwise it is resolved
             // under the app data directory just like the normal backup service does.
-            var backupFolder = _configService.BackupFolder;
+            var backupFolder = _configService?.BackupFolder;
             if (backupFolder.IsNotNullOrWhiteSpace())
             {
                 defaults.Add(Path.IsPathRooted(backupFolder)
