@@ -62,6 +62,7 @@ namespace Chaptarr.Api.V1.Books
             }
 
             term = ReadarrFacadeProviderIdTranslator.NormalizeLookupTerm(term, facadeContext);
+            var requestedFacadeWorkId = GetRequestedFacadeWorkId(term, facadeContext);
 
             var requestedMediaType = MediaTypeParameterParser.ParseOptional(mediaType);
 
@@ -88,9 +89,39 @@ namespace Chaptarr.Api.V1.Books
                 searchResults = searchResults.Where(b => b.MediaType == requestedMediaType.Value).ToList();
             }
 
-            var resources = MapToResource(searchResults, facadeContext).ToList();
+            var resources = MapToResource(searchResults, facadeContext, requestedFacadeWorkId).ToList();
             BookResourceMapper.WarnFacadeIdentityGaps(resources, facadeContext, "book lookup response");
             return resources;
+        }
+
+        private static string GetRequestedFacadeWorkId(string term, ReadarrFacadeContext facadeContext)
+        {
+            if (facadeContext == null ||
+                facadeContext.IsBookshelfCompatibility ||
+                (!facadeContext.IsGoodreads && !facadeContext.IsHardcover) ||
+                string.IsNullOrWhiteSpace(term))
+            {
+                return null;
+            }
+
+            var trimmed = term.Trim();
+            var separator = trimmed.IndexOf(':');
+            if (separator <= 0 || separator != trimmed.LastIndexOf(':'))
+            {
+                return null;
+            }
+
+            var prefix = trimmed.Substring(0, separator).Trim();
+            var id = trimmed.Substring(separator + 1).Trim();
+            if (id.Length == 0 ||
+                !id.All(char.IsLetterOrDigit) ||
+                (facadeContext.IsGoodreads && !prefix.Equals("gr", StringComparison.OrdinalIgnoreCase)) ||
+                (facadeContext.IsHardcover && !prefix.Equals("hc", StringComparison.OrdinalIgnoreCase)))
+            {
+                return null;
+            }
+
+            return ProviderIdHelper.Canonicalize(trimmed, prefix.ToLowerInvariant());
         }
 
         private List<NzbDrone.Core.Books.Book> LookupLocalByProviderOrEdition(string term, BookMediaType? requestedMediaType)
@@ -214,11 +245,22 @@ namespace Chaptarr.Api.V1.Books
                 : null;
         }
 
-        private IEnumerable<BookResource> MapToResource(IEnumerable<NzbDrone.Core.Books.Book> books, ReadarrFacadeContext facadeContext)
+        private IEnumerable<BookResource> MapToResource(
+            IEnumerable<NzbDrone.Core.Books.Book> books,
+            ReadarrFacadeContext facadeContext,
+            string requestedFacadeWorkId = null)
         {
             foreach (var currentBook in books)
             {
                 var resource = currentBook.ToResource(new BookResourceMappingOptions { FacadeContext = facadeContext });
+
+                if (requestedFacadeWorkId != null && MatchesRequestedWorkIdentity(currentBook, requestedFacadeWorkId))
+                {
+                    // Metadata providers can merge duplicate upstream work records into one canonical
+                    // work. Echo the provider ID the client asked for when it is a work alias so a
+                    // client that stored that ID (for example from a title search) can still match it.
+                    resource.ForeignBookId = ProviderIdHelper.StripPrefix(requestedFacadeWorkId);
+                }
 
                 resource.LocalAudiobookBooks = BookLocalInstanceLookup.FindExistingBooks(_bookService, _providerAliasService, currentBook, BookMediaType.Audiobook)
                     .Select(x => x.ToLocalInstanceResource())
@@ -251,6 +293,35 @@ namespace Chaptarr.Api.V1.Books
                 }
 
                 yield return resource;
+            }
+        }
+
+        private bool MatchesRequestedWorkIdentity(NzbDrone.Core.Books.Book book, string requestedWorkId)
+        {
+            if (book == null || string.IsNullOrWhiteSpace(requestedWorkId))
+            {
+                return false;
+            }
+
+            if (WorkIdMatcher.GetWorkProviderIds(book)
+                .Any(providerId => string.Equals(providerId, requestedWorkId, StringComparison.OrdinalIgnoreCase)))
+            {
+                return true;
+            }
+
+            if (book.Id <= 0 || _providerAliasService == null)
+            {
+                return false;
+            }
+
+            try
+            {
+                return _providerAliasService.FindBookIds("work", new[] { requestedWorkId }).Contains(book.Id);
+            }
+            catch
+            {
+                // Provider alias lookup is an identity aid; fall back to the canonical facade ID.
+                return false;
             }
         }
     }

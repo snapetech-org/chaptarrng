@@ -62,6 +62,13 @@ namespace Chaptarr.Core.Test.Api
 
         private sealed class SearchProxyStub : ISearchForNewBook
         {
+            private readonly Func<string, BookMediaType?, List<Book>> _resultFactory;
+
+            public SearchProxyStub(Func<string, BookMediaType?, List<Book>> resultFactory = null)
+            {
+                _resultFactory = resultFactory;
+            }
+
             public BookMediaType? RequestedMediaType { get; private set; }
             public int SearchCalls { get; private set; }
 
@@ -69,6 +76,11 @@ namespace Chaptarr.Core.Test.Api
             {
                 SearchCalls++;
                 RequestedMediaType = mediaType;
+
+                if (_resultFactory != null)
+                {
+                    return _resultFactory(title, mediaType);
+                }
 
                 return new List<Book>
                 {
@@ -98,6 +110,33 @@ namespace Chaptarr.Core.Test.Api
             public List<Book> SearchByIsbn(string isbn) => throw new NotImplementedException();
             public List<Book> SearchByAsin(string asin) => throw new NotImplementedException();
             public List<Book> SearchByGoodreadsBookId(int goodreadsId, bool getAllEditions) => throw new NotImplementedException();
+        }
+
+        private sealed class ProviderAliasServiceStub : IProviderAliasService
+        {
+            public HashSet<int> WorkBookIds { get; } = new();
+            public HashSet<string> KnownWorkProviderIds { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+            public void ReplaceAliases(string entityType, int entityId, string scope, IEnumerable<string> providerIds)
+            {
+            }
+
+            public void DeleteAliases(string entityType, int entityId)
+            {
+            }
+
+            public List<int> FindBookIds(string scope, IEnumerable<string> providerIds)
+            {
+                return scope == "work" &&
+                       providerIds?.Any(KnownWorkProviderIds.Contains) == true
+                    ? WorkBookIds.ToList()
+                    : new List<int>();
+            }
+
+            public List<int> FindAuthorIds(IEnumerable<string> providerIds) => new();
+
+            public List<(string Provider, string NormalizedProviderId)> NormalizeProviderIds(IEnumerable<string> providerIds) =>
+                new List<(string Provider, string NormalizedProviderId)>();
         }
 
         private class BookServiceProxy : DispatchProxy
@@ -178,6 +217,154 @@ namespace Chaptarr.Core.Test.Api
             Assert.That(result[0].Editions, Has.Count.EqualTo(1));
             Assert.That(result[0].Editions[0].ForeignEditionId, Is.EqualTo("gr:789"));
             Assert.That(result[0].Editions[0].Monitored, Is.True);
+        }
+
+        [Test]
+        public void should_echo_a_requested_goodreads_work_alias_in_the_facade_response()
+        {
+            var controller = CreateRemoteLookupController(
+                "gr:260358",
+                new ReadarrFacadeContext("gr", "ebook", "/readarr/gr/ebook"),
+                new Book
+                {
+                    Title = "The Bad Place",
+                    MediaType = BookMediaType.Ebook,
+                    GoodreadsWorkId = "gr:18329114",
+                    RemoteProviderIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                    {
+                        "gr:18329114",
+                        "gr:260358"
+                    },
+                    Author = new Author { Name = "Dean Koontz" },
+                    Editions = new List<Edition>()
+                });
+
+            var result = controller.Search("gr:260358");
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(result.Value, Has.Count.EqualTo(1));
+                Assert.That(result.Value[0].ForeignBookId, Is.EqualTo("260358"));
+                Assert.That(result.Value[0].GoodreadsWorkId, Is.EqualTo("gr:18329114"));
+                Assert.That(result.Value[0].WorkProviderIds, Does.Contain("gr:260358"));
+            });
+        }
+
+        [Test]
+        public void should_keep_the_canonical_facade_id_when_the_requested_id_is_not_a_work_alias()
+        {
+            var controller = CreateRemoteLookupController(
+                "gr:999999",
+                new ReadarrFacadeContext("gr", "ebook", "/readarr/gr/ebook"),
+                new Book
+                {
+                    Title = "The Bad Place",
+                    MediaType = BookMediaType.Ebook,
+                    GoodreadsWorkId = "gr:18329114",
+                    RemoteProviderIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "gr:18329114" },
+                    Author = new Author { Name = "Dean Koontz" },
+                    Editions = new List<Edition>()
+                });
+
+            var result = controller.Search("gr:999999");
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(result.Value, Has.Count.EqualTo(1));
+                Assert.That(result.Value[0].ForeignBookId, Is.EqualTo("18329114"));
+            });
+        }
+
+        [Test]
+        public void should_not_echo_a_requested_work_alias_on_the_native_api()
+        {
+            var controller = CreateRemoteLookupController(
+                "gr:260358",
+                null,
+                new Book
+                {
+                    Title = "The Bad Place",
+                    MediaType = BookMediaType.Ebook,
+                    GoodreadsWorkId = "gr:18329114",
+                    RemoteProviderIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                    {
+                        "gr:18329114",
+                        "gr:260358"
+                    },
+                    Author = new Author { Name = "Dean Koontz" },
+                    Editions = new List<Edition>()
+                });
+
+            var result = controller.Search("gr:260358");
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(result.Value, Has.Count.EqualTo(1));
+                Assert.That(result.Value[0].ForeignBookId, Is.EqualTo("gr:18329114"));
+            });
+        }
+
+        [Test]
+        public void should_treat_a_persisted_work_alias_as_the_requested_identity()
+        {
+            var aliasService = new ProviderAliasServiceStub();
+            aliasService.KnownWorkProviderIds.Add("gr:260358");
+            aliasService.WorkBookIds.Add(7);
+
+            var controller = new BookLookupController(
+                searchProxy: null,
+                coverMapper: null,
+                bookService: null,
+                editionService: null,
+                mediaFileService: null,
+                mediaCoverProxy: null,
+                providerAliasService: aliasService);
+
+            var method = typeof(BookLookupController).GetMethod("MatchesRequestedWorkIdentity", BindingFlags.Instance | BindingFlags.NonPublic);
+            var localBook = new Book { Id = 7, GoodreadsWorkId = "gr:18329114" };
+            var otherBook = new Book { Id = 8, GoodreadsWorkId = "gr:18329114" };
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(method.Invoke(controller, new object[] { localBook, "gr:260358" }), Is.True);
+                Assert.That(method.Invoke(controller, new object[] { otherBook, "gr:260358" }), Is.False);
+                Assert.That(method.Invoke(controller, new object[] { localBook, "gr:18329114" }), Is.True,
+                    "the canonical Goodreads work ID remains a valid requested identity");
+            });
+        }
+
+        private static BookLookupController CreateRemoteLookupController(
+            string expectedTerm,
+            ReadarrFacadeContext facadeContext,
+            Book resultBook)
+        {
+            var searchProxy = new SearchProxyStub((term, mediaType) =>
+            {
+                Assert.That(term, Is.EqualTo(expectedTerm));
+                return new List<Book> { resultBook };
+            });
+
+            var controller = new BookLookupController(
+                searchProxy: searchProxy,
+                coverMapper: new CoverMapperStub(),
+                bookService: null,
+                editionService: null,
+                mediaFileService: null,
+                mediaCoverProxy: new MediaCoverProxyStub(),
+                providerAliasService: null)
+            {
+                ControllerContext = new ControllerContext
+                {
+                    HttpContext = new DefaultHttpContext()
+                }
+            };
+
+            if (facadeContext != null)
+            {
+                controller.HttpContext.Items[ReadarrFacadeContext.ItemKey] = facadeContext;
+            }
+
+            return controller;
         }
 
         [Test]
@@ -379,7 +566,7 @@ namespace Chaptarr.Core.Test.Api
                 providerAliasService: null);
             var method = typeof(BookLookupController).GetMethod("MapToResource", BindingFlags.Instance | BindingFlags.NonPublic);
 
-            var resources = ((IEnumerable<BookResource>)method.Invoke(controller, new object[] { new[] { book }, null })).ToList();
+            var resources = ((IEnumerable<BookResource>)method.Invoke(controller, new object[] { new[] { book }, null, null })).ToList();
 
             Assert.That(proxy.RegisteredUrls, Is.EqualTo(new[] { firstCover, secondCover }));
             Assert.That(resources.Single().Editions.SelectMany(edition => edition.Images).Select(image => image.Url),
