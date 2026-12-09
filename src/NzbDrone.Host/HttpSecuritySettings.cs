@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 
 namespace NzbDrone.Host
@@ -33,6 +34,14 @@ namespace NzbDrone.Host
         {
             var configuredValue = GetValue<long?>(configuration, "MaxRequestBodySize");
             return Math.Clamp(configuredValue ?? DefaultMaxRequestBodySize, MinimumMaxRequestBodySize, MaximumMaxRequestBodySize);
+        }
+
+        public static bool IsStaticMediaPath(PathString path)
+        {
+            return path.StartsWithSegments("/MediaCover", StringComparison.OrdinalIgnoreCase) ||
+                   path.StartsWithSegments("/MediaCoverProxy", StringComparison.OrdinalIgnoreCase) ||
+                   path.StartsWithSegments("/content", StringComparison.OrdinalIgnoreCase) ||
+                   path.StartsWithSegments("/login", StringComparison.OrdinalIgnoreCase);
         }
 
         private static T GetValue<T>(IConfiguration configuration, string key)

@@ -121,7 +121,16 @@ namespace NzbDrone.Host
                 options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
                 var requestsPerMinute = HttpSecuritySettings.GetRequestsPerMinute(Configuration);
                 options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
-                    RateLimitPartition.GetFixedWindowLimiter(
+                {
+                    // Library pages can request hundreds of local or registered-proxy covers at
+                    // once. Those cheap, cacheable resources must not consume the API bucket and
+                    // leave a follow-up command (for example an author refresh) rejected with 429.
+                    if (HttpSecuritySettings.IsStaticMediaPath(context.Request.Path))
+                    {
+                        return RateLimitPartition.GetNoLimiter("static-media");
+                    }
+
+                    return RateLimitPartition.GetFixedWindowLimiter(
                         context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                         _ => new FixedWindowRateLimiterOptions
                         {
@@ -129,11 +138,15 @@ namespace NzbDrone.Host
                             Window = TimeSpan.FromMinutes(1),
                             QueueLimit = 0,
                             AutoReplenishment = true
-                        }));
-                options.OnRejected = (context, _) =>
+                        });
+                });
+                options.OnRejected = async (context, cancellationToken) =>
                 {
                     context.HttpContext.Response.Headers["Retry-After"] = "60";
-                    return System.Threading.Tasks.ValueTask.CompletedTask;
+                    context.HttpContext.Response.ContentType = "application/json";
+                    await context.HttpContext.Response.WriteAsync(
+                        "{\"message\":\"Too many requests. Wait a minute and try again.\"}",
+                        cancellationToken);
                 };
             });
 

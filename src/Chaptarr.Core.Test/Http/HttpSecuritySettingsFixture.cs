@@ -1,7 +1,9 @@
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Net;
 using System.Reflection;
+using System.Threading;
 using System.Threading.Tasks;
 using Chaptarr.Api.V1.System.Backup;
 using Chaptarr.Http;
@@ -114,6 +116,48 @@ namespace Chaptarr.Core.Test.Http
             context.Connection.RemoteIpAddress = IPAddress.Parse("198.51.100.11");
             using var otherClient = await options.GlobalLimiter.AcquireAsync(context);
             Assert.That(otherClient.IsAcquired, Is.True);
+        }
+
+        [Test]
+        public async Task should_not_let_static_media_requests_consume_the_api_rate_limit()
+        {
+            using var provider = CreateServices(CreateConfiguration()).BuildServiceProvider();
+            var options = provider.GetRequiredService<IOptions<RateLimiterOptions>>().Value;
+            var context = new DefaultHttpContext();
+            context.Connection.RemoteIpAddress = IPAddress.Parse("198.51.100.12");
+            context.Request.Path = "/MediaCoverProxy/abc/cover.jpg";
+
+            for (var request = 0; request < HttpSecuritySettings.DefaultRequestsPerMinute * 3; request++)
+            {
+                using var lease = await options.GlobalLimiter.AcquireAsync(context);
+                Assert.That(lease.IsAcquired, Is.True, $"static media request {request + 1} should be permitted");
+            }
+
+            context.Request.Path = "/api/v1/author";
+            using var apiLease = await options.GlobalLimiter.AcquireAsync(context);
+            Assert.That(apiLease.IsAcquired, Is.True, "media covers must not exhaust the API request bucket");
+        }
+
+        [Test]
+        public async Task should_reject_rate_limited_requests_with_a_json_message()
+        {
+            using var provider = CreateServices(CreateConfiguration()).BuildServiceProvider();
+            var options = provider.GetRequiredService<IOptions<RateLimiterOptions>>().Value;
+            var context = new DefaultHttpContext();
+            context.Response.Body = new MemoryStream();
+
+            await options.OnRejected(new OnRejectedContext { HttpContext = context, Lease = null }, CancellationToken.None);
+
+            context.Response.Body.Position = 0;
+            using var reader = new StreamReader(context.Response.Body);
+            var body = await reader.ReadToEndAsync();
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(context.Response.Headers["Retry-After"].ToString(), Is.EqualTo("60"));
+                Assert.That(context.Response.ContentType, Is.EqualTo("application/json"));
+                Assert.That(body, Does.Contain("Too many requests"));
+            });
         }
 
         [Test]
