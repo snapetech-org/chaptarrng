@@ -215,6 +215,8 @@
     "**/minimatch": "11.0.10",
     "**/workbox-build/glob": "14.0.6",
     "**/archiver-utils/glob": "14.0.6",
+    "**/flat-cache/**/glob": "14.0.6",
+    "**/stylus/glob": "14.0.6",
     "picomatch": "npm:@ryotsu/picomatch@4.0.7-a",
     "**/terser": "5.51.3"
   }

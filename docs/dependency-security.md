@@ -43,11 +43,14 @@ resolved `css-select` and `pretty-error` path and production frontend build
 were verified after adding the Yarn resolution. A fresh audit no longer
 reports `css-what` findings.
 
-Three moderate `glob` findings remain in legacy 7.2.3 build-tool dependencies
-used by Babel, Stylus, and ESLint. Their published fix is a major API line;
-do not force it through Yarn resolutions without replacing or upgrading the
-consumers and checking the production build. These findings are confined to
-the frontend build toolchain, not the shipped application dependency tree.
+The Yarn audit now reports one moderate
+[glob advisory](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g) in
+`babel-plugin-lodash`'s `glob@7.2.3` dependency. Targeted resolutions move the
+Stylus and ESLint cache paths to `glob@14.0.6`; the production UI build passes
+with those changes. Applying 14.0.6 to Babel breaks its expected
+`glob.sync` export, so that last build-tool-only finding remains until the
+consumer can be upgraded or safely adapted. No high or critical frontend
+advisories remain.
 
 At the start of this review on December 10, 2026, GitHub reported zero open
 Dependabot and code-scanning alerts. The `css-what` advisory was published
