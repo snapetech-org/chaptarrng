@@ -73,6 +73,12 @@ namespace NzbDrone.Host
                 Reuse.Singleton, ifAlreadyRegistered: IfAlreadyRegistered.Replace);
         }
 
+        internal static void RegisterEventAggregator(IContainer container)
+        {
+            container.Register<IEventAggregator, EventAggregator>(
+                Reuse.Singleton, ifAlreadyRegistered: IfAlreadyRegistered.Replace);
+        }
+
         internal static void RegisterUtilityModeRouter(IContainer container)
         {
             container.Register<IUtilityModeRouter, UtilityModeRouter>(
@@ -196,6 +202,7 @@ namespace NzbDrone.Host
                             RegisterUtilityModeRouter(utilityContainer);
                             RegisterRealRemotePathMappingService(utilityContainer);
                             RegisterUpdatePackageProviders(utilityContainer);
+                            RegisterEventAggregator(utilityContainer);
 
                             var utilityProvider = utilityFactory.CreateServiceProvider(utilityContainer);
                             utilityProvider.GetRequiredService<IUtilityModeRouter>().Route(appMode);
@@ -307,6 +314,7 @@ namespace NzbDrone.Host
 
                     RegisterRealRemotePathMappingService(c);
                     RegisterUpdatePackageProviders(c);
+                    RegisterEventAggregator(c);
                     c.Resolve<IEventAggregator>().PublishEvent(new ApplicationStartingEvent());
                 })
                 .ConfigureServices(services =>
