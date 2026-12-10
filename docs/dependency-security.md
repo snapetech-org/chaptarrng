@@ -33,6 +33,13 @@ After restoring with SDK 11.0.101, `dotnet list src/Chaptarr.sln package
 source dependency evidence; hosted image scans, produced archive inspection,
 and already-installed deployments are separate evidence.
 
+The solution does not include the standalone Console and MatchBench projects.
+Their lockfiles are audited separately; both Console lock contexts (portable
+and Windows `win-x64`) now restore in locked mode, and MatchBench reports no
+vulnerable packages. The Windows archive gate exposed the stale Windows
+Console lock during this review, so keep these standalone locks in the runtime
+servicing update set.
+
 The first Yarn audit reported six moderate advisories, no high or critical
 ones. Three affected `css-what` in Webpack's `html-webpack-plugin` error
 rendering chain. The subsequently published
