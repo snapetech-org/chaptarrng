@@ -38,4 +38,19 @@ if ! grep -Fq 'needs: require-release-readiness' .github/workflows/docker-publis
   exit 1
 fi
 
-echo 'Release and distribution readiness gates are fail-closed and wired to all publishers.'
+docker_job="$(sed -n '/^  docker:/,/^  dispatch-legacy-ghcr:/p' .github/workflows/release.yml)"
+for required in \
+  'needs: [release, standalone-assets, installed-release-linux, installed-release-desktop, rpm-source, windows-migration-installer, legacy-desktop-candidates]' \
+  "needs.installed-release-linux.result == 'success'" \
+  "needs.installed-release-desktop.result == 'success'" \
+  "needs.standalone-assets.result == 'success'" \
+  "needs.rpm-source.result == 'success'" \
+  "needs.windows-migration-installer.result == 'success' || needs.windows-migration-installer.result == 'skipped'" \
+  "needs.legacy-desktop-candidates.result == 'success' || needs.legacy-desktop-candidates.result == 'skipped'"; do
+  if ! grep -Fq "$required" <<<"$docker_job"; then
+    echo "Docker publication is missing the acceptance barrier: $required" >&2
+    exit 1
+  fi
+done
+
+echo 'Release and distribution readiness gates are fail-closed and wait for required installed acceptance.'

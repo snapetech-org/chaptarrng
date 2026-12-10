@@ -349,7 +349,16 @@ jobs:
 
   # Images publish here and nowhere else, so merging PRs never ships an update.
   docker:
-    needs: release
+    needs: [release, standalone-assets, installed-release-linux, installed-release-desktop, rpm-source, windows-migration-installer, legacy-desktop-candidates]
+    if: >-
+      always() &&
+      needs.release.result == 'success' &&
+      needs.standalone-assets.result == 'success' &&
+      needs.installed-release-linux.result == 'success' &&
+      needs.installed-release-desktop.result == 'success' &&
+      needs.rpm-source.result == 'success' &&
+      (needs.windows-migration-installer.result == 'success' || needs.windows-migration-installer.result == 'skipped') &&
+      (needs.legacy-desktop-candidates.result == 'success' || needs.legacy-desktop-candidates.result == 'skipped')
     uses: ./.github/workflows/docker-publish.yml
     secrets:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
