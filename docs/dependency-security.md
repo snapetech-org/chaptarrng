@@ -33,23 +33,30 @@ After restoring with SDK 11.0.101, `dotnet list src/Chaptarr.sln package
 source dependency evidence; hosted image scans, produced archive inspection,
 and already-installed deployments are separate evidence.
 
-The same day's Yarn audit reported six moderate advisories, no high or critical
-ones. They are confined to build tooling: three `glob` findings in the legacy
-7.2.3 dependency used by Babel, Stylus, and ESLint, and three `css-what`
-findings in Webpack's `html-webpack-plugin` error-rendering chain. `glob`'s
-published fix is a major API line; `css-what` 8.1.0 is ESM-only while the
-current consumer chain is CommonJS. Do not force those major versions through
-Yarn resolutions without replacing or upgrading the consumers and checking
-the production build. Revisit these toolchain findings with that compatibility
-work; they are not part of the shipped application dependency tree.
+The first Yarn audit reported six moderate advisories, no high or critical
+ones. Three affected `css-what` in Webpack's `html-webpack-plugin` error
+rendering chain. The subsequently published
+[GHSA-4x64-245j-54h4 / CVE-2026-141401](https://github.com/advisories/GHSA-4x64-245j-54h4)
+is fixed by `css-what` 8.1.0. Although 8.1.0 is ESM-only and the consumer
+chain is CommonJS, the repository's pinned Node 26 supports that interop; the
+resolved `css-select` and `pretty-error` path and production frontend build
+were verified after adding the Yarn resolution. A fresh audit no longer
+reports `css-what` findings.
 
-GitHub's live repository security API reported zero open Dependabot and
-code-scanning alerts on December 10, 2026. CodeQL default setup was configured
-for Actions, C#, JavaScript/TypeScript, Python, and Ruby. Those hosted counts
-do not replace local advisory audits: the new .NET finding was present locally
-before an alert appeared in GitHub. Secret scanning and its free public-repo
-push protection are enabled to prevent supported credentials from entering
-new commits.
+Three moderate `glob` findings remain in legacy 7.2.3 build-tool dependencies
+used by Babel, Stylus, and ESLint. Their published fix is a major API line;
+do not force it through Yarn resolutions without replacing or upgrading the
+consumers and checking the production build. These findings are confined to
+the frontend build toolchain, not the shipped application dependency tree.
+
+At the start of this review on December 10, 2026, GitHub reported zero open
+Dependabot and code-scanning alerts. The `css-what` advisory was published
+after that snapshot and created Dependabot alert #2021; this branch now carries
+the patched resolution. CodeQL default setup scans Actions, C#,
+JavaScript/TypeScript, Python, and Ruby. Hosted alert counts do not replace
+local advisory audits: the .NET finding was present locally before an alert
+appeared in GitHub. Secret scanning and its free public-repo push protection
+are enabled to prevent supported credentials from entering new commits.
 
 ## Frontend parser depth limit
 
