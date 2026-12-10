@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-readonly runtime_version="11.0.0"
-readonly runtime_sdk="11.0.100"
-readonly aspnet_sdk="11.0.100"
-readonly app_sdk="${DOTNETVERSION:-11.0.100}"
-readonly runtime_source_commit="deae2e32bf0e018e09d64597b7c59b62b73bb3ce"
-readonly aspnet_source_commit="1def4cdc07dc10fc267136060e3ef5c1a96d4a99"
-readonly freebsd_vmr_tag="v11.0.100"
-readonly freebsd_vmr_commit="297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f"
+readonly runtime_version="11.0.1"
+readonly runtime_sdk="11.0.101"
+readonly aspnet_sdk="11.0.101"
+readonly app_sdk="${DOTNETVERSION:-11.0.101}"
+readonly runtime_source_commit="ee358105ac01d75539f3b08a5afd8230664af4ff"
+readonly aspnet_source_commit="eaa350d1b3433cb72cdc1c80529274914e73374e"
+readonly freebsd_vmr_tag="v11.0.101"
+readonly freebsd_vmr_commit="d203efbcc95e6e682202de9bfe890a1bfd20a3f9"
 readonly freebsd_vmr_image="mcr.microsoft.com/dotnet-buildtools/prereqs:azurelinux-3.0-net11.0-cross-freebsd-14-amd64@sha256:23c1ac03617c161b81db551669482fa78044627d061af34c2180b9b47b6c8542"
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -132,15 +132,15 @@ build_freebsd_runtime_packs() {
 
     local package
     for package in \
-        runtime/Microsoft.NETCore.App.Host.freebsd-x64.11.0.0.nupkg \
-        runtime/Microsoft.NETCore.App.Runtime.freebsd-x64.11.0.0.nupkg \
-        aspnetcore/Microsoft.AspNetCore.App.Runtime.freebsd-x64.11.0.0.nupkg; do
+        runtime/Microsoft.NETCore.App.Host.freebsd-x64.11.0.1.nupkg \
+        runtime/Microsoft.NETCore.App.Runtime.freebsd-x64.11.0.1.nupkg \
+        aspnetcore/Microsoft.AspNetCore.App.Runtime.freebsd-x64.11.0.1.nupkg; do
         [ -s "$freebsd_vmr_shipping/$package" ] || die "The pinned .NET VMR source build did not produce $package"
     done
 
     local runtime_archive
-    runtime_archive="$(find "$freebsd_vmr_repo/artifacts/assets/Release/Runtime" -type f -name 'dotnet-runtime-11.0.0-freebsd-x64.tar.gz' -print -quit)"
-    [ -n "$runtime_archive" ] && [ -s "$runtime_archive" ] || die "The pinned .NET VMR source build did not produce the FreeBSD .NET 11.0.0 runtime archive"
+    runtime_archive="$(find "$freebsd_vmr_repo/artifacts/assets/Release/Runtime" -type f -name 'dotnet-runtime-11.0.1-freebsd-x64.tar.gz' -print -quit)"
+    [ -n "$runtime_archive" ] && [ -s "$runtime_archive" ] || die "The pinned .NET VMR source build did not produce the FreeBSD .NET 11.0.1 runtime archive"
 }
 
 patch_runtime_sources() {
@@ -466,39 +466,39 @@ collect_platform_artifacts() {
     mkdir -p "$output_root/packages" "$output_root/runtimes" "$output_root/sdk/sdk" "$output_root/sdk/packs"
 
     for package in \
-        Microsoft.NETCore.App.Host.linux-x86.11.0.0.nupkg \
-        Microsoft.NETCore.App.Runtime.linux-x86.11.0.0.nupkg; do
+        Microsoft.NETCore.App.Host.linux-x86.11.0.1.nupkg \
+        Microsoft.NETCore.App.Runtime.linux-x86.11.0.1.nupkg; do
         [ -s "$runtime_shipping/$package" ] || die "The .NET runtime build did not produce $package"
         verify_nupkg_version "$runtime_shipping/$package"
         cp "$runtime_shipping/$package" "$output_root/packages/"
     done
 
     local aspnet_package
-    aspnet_package="$(find "$aspnet_shipping" -maxdepth 1 -type f -name 'Microsoft.AspNetCore.App.Runtime.linux-x86.11.0.0.nupkg' -print -quit)"
+    aspnet_package="$(find "$aspnet_shipping" -maxdepth 1 -type f -name 'Microsoft.AspNetCore.App.Runtime.linux-x86.11.0.1.nupkg' -print -quit)"
     [ -n "$aspnet_package" ] || die "ASP.NET Core did not produce the Linux x86 runtime pack"
     verify_nupkg_version "$aspnet_package"
     cp "$aspnet_package" "$output_root/packages/"
 
-    runtime_archive="$(find "$runtime_shipping" -maxdepth 1 -type f -name 'dotnet-runtime-11.0.0-linux-x86.tar.gz' -print -quit)"
+    runtime_archive="$(find "$runtime_shipping" -maxdepth 1 -type f -name 'dotnet-runtime-11.0.1-linux-x86.tar.gz' -print -quit)"
     [ -n "$runtime_archive" ] && [ -s "$runtime_archive" ] || die "The .NET runtime build did not produce the Linux x86 runtime archive"
     verify_runtime_archive_version "$runtime_archive"
     cp "$runtime_archive" "$output_root/runtimes/linux-x86-runtime.tar.gz"
 
     for package in \
-        "$freebsd_vmr_shipping/runtime/Microsoft.NETCore.App.Host.freebsd-x64.11.0.0.nupkg" \
-        "$freebsd_vmr_shipping/runtime/Microsoft.NETCore.App.Runtime.freebsd-x64.11.0.0.nupkg" \
-        "$freebsd_vmr_shipping/aspnetcore/Microsoft.AspNetCore.App.Runtime.freebsd-x64.11.0.0.nupkg"; do
+        "$freebsd_vmr_shipping/runtime/Microsoft.NETCore.App.Host.freebsd-x64.11.0.1.nupkg" \
+        "$freebsd_vmr_shipping/runtime/Microsoft.NETCore.App.Runtime.freebsd-x64.11.0.1.nupkg" \
+        "$freebsd_vmr_shipping/aspnetcore/Microsoft.AspNetCore.App.Runtime.freebsd-x64.11.0.1.nupkg"; do
         [ -s "$package" ] || die "Pinned .NET VMR build did not produce $(basename "$package")"
         verify_nupkg_version "$package"
         cp "$package" "$output_root/packages/"
     done
-    freebsd_runtime_archive="$(find "$freebsd_vmr_repo/artifacts/assets/Release/Runtime" -type f -name 'dotnet-runtime-11.0.0-freebsd-x64.tar.gz' -print -quit)"
+    freebsd_runtime_archive="$(find "$freebsd_vmr_repo/artifacts/assets/Release/Runtime" -type f -name 'dotnet-runtime-11.0.1-freebsd-x64.tar.gz' -print -quit)"
     [ -n "$freebsd_runtime_archive" ] && [ -s "$freebsd_runtime_archive" ] || die "The pinned .NET VMR build did not produce the FreeBSD .NET $runtime_version runtime archive"
     verify_runtime_archive_version "$freebsd_runtime_archive"
     cp "$freebsd_runtime_archive" "$output_root/runtimes/freebsd-x64-runtime.tar.gz"
 
     for rid in linux-x86 freebsd-x64; do
-        local source_package="$output_root/packages/Microsoft.AspNetCore.App.Runtime.$rid.11.0.0.nupkg"
+        local source_package="$output_root/packages/Microsoft.AspNetCore.App.Runtime.$rid.11.0.1.nupkg"
         local shared_folder="$work_root/aspnet-shared/$rid"
         mkdir -p "$shared_folder"
         unzip -q -j "$source_package" "runtimes/$rid/lib/net11.0/*" -d "$shared_folder"
@@ -508,9 +508,9 @@ collect_platform_artifacts() {
     cp -a "$dotnet_root/sdk/$app_sdk" "$output_root/sdk/sdk/"
     bash "$repo_root/packaging/scripts/copy-dotnet-sdk-reference-packs.sh" \
         "$dotnet_root" "$output_root/sdk/packs"
-    if [ -d "$dotnet_root/sdk-manifests/11.0.100" ]; then
+    if [ -d "$dotnet_root/sdk-manifests/11.0.101" ]; then
         mkdir -p "$output_root/sdk/sdk-manifests"
-        cp -a "$dotnet_root/sdk-manifests/11.0.100" "$output_root/sdk/sdk-manifests/"
+        cp -a "$dotnet_root/sdk-manifests/11.0.101" "$output_root/sdk/sdk-manifests/"
     fi
 
     {

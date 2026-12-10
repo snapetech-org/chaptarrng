@@ -8,7 +8,7 @@ trap 'rm -rf -- "$work"' EXIT
 
 sdk_root="$work/sdk"
 output_root="$work/output/packs"
-versions=(10.0.14 11.0.0)
+versions=(10.0.16 11.0.1)
 
 for pack in Microsoft.NETCore.App.Ref Microsoft.AspNetCore.App.Ref; do
     for version in "${versions[@]}"; do

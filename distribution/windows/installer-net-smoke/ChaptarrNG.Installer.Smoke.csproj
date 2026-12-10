@@ -13,8 +13,8 @@
   <ItemGroup>
     <ProjectReference Include="../installer-net/ChaptarrNG.Installer.csproj" />
     <ProjectReference Include="../installer-net-core/ChaptarrNG.Installer.Core.csproj" />
-    <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.0" />
-    <PackageReference Include="System.ServiceProcess.ServiceController" Version="11.0.0" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1" />
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="11.0.1" />
   </ItemGroup>
 
   <ItemGroup>

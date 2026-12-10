@@ -139,7 +139,7 @@ jobs:
         DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
       with:
         dotnet-version: |
-          11.0.100
+          11.0.101
 
     - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
       if: inputs.runtime_packs_run_id == ''
@@ -150,7 +150,7 @@ jobs:
     - name: Build pinned extra-platform runtime packs
       if: inputs.runtime_packs_run_id == ''
       env:
-        DOTNETVERSION: 11.0.100
+        DOTNETVERSION: 11.0.101
         DOTNET_ROOT: ${{ runner.temp }}/dotnet
         PLATFORM_RUNTIME_WORK_DIR: ${{ runner.temp }}/chaptarrng-platform-runtime-work
         PLATFORM_RUNTIME_PACKS_OUTPUT: ${{ runner.temp }}/chaptarrng-platform-runtime-packs
@@ -182,7 +182,7 @@ jobs:
       env:
         DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
       with:
-        dotnet-version: 11.0.100
+        dotnet-version: 11.0.101
 
     - name: Qualify native x86 delegates, exception collection and nullable validation
       run: |
@@ -262,7 +262,7 @@ jobs:
 
     - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
       with:
-        dotnet-version: 11.0.100
+        dotnet-version: 11.0.101
 
     # Extra runtime packs must go into an owned copy of the runner-managed SDK.
     - name: Prepare writable .NET SDK root for extra platform packs
@@ -278,7 +278,7 @@ jobs:
       env:
         CUSTOM_RUNTIME_PACKS_DIR: ${{ runner.temp }}/platform-runtime-packs/packages
         DOTNET_ROOT: ${{ runner.temp }}/chaptarrng-dotnet
-        DOTNETVERSION: 11.0.100
+        DOTNETVERSION: 11.0.101
       run: bash packaging/scripts/build-standalone.sh 0.0.0 "${{ matrix.rid }}" "$RUNNER_TEMP/release-assets"
 
     - name: Verify archive and checksum sidecar
@@ -346,7 +346,7 @@ jobs:
 
     - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
       with:
-        dotnet-version: 11.0.100
+        dotnet-version: 11.0.101
 
     - name: Build standalone application archive
       run: bash packaging/scripts/build-standalone.sh 0.0.0 "${{ matrix.rid }}" "$RUNNER_TEMP/release-assets"

@@ -15,6 +15,42 @@ repository. `yarn audit` checks
 the frontend build and lint dependency tree; the .NET command checks resolved
 packages across the solution's target frameworks.
 
+## December 10, 2026 .NET servicing
+
+The December .NET security advisory
+[GHSA-jhxf-6qff-p2jg / CVE-2026-128145](https://github.com/advisories/GHSA-jhxf-6qff-p2jg)
+rates high severity: crafted JSON or CBOR validation can consume excessive CPU.
+The repository audit found transitive `Microsoft.Bcl.Cryptography` 10.0.2 in
+the Windows application dependency graph. The fix moves the .NET 11 SDK/runtime
+to 11.0.101/11.0.1, pins the affected 10.x package to 10.0.16 with central
+transitive pinning, refreshes NuGet locks, and updates the Docker and custom
+Linux x86/FreeBSD standalone runtime inputs. Self-contained archives carry the
+runtime, so those target packs must be rebuilt from the patched source before
+they can be distributed.
+
+After restoring with SDK 11.0.101, `dotnet list src/Chaptarr.sln package
+--vulnerable --include-transitive` reported no vulnerable packages. This is
+source dependency evidence; hosted image scans, produced archive inspection,
+and already-installed deployments are separate evidence.
+
+The same day's Yarn audit reported six moderate advisories, no high or critical
+ones. They are confined to build tooling: three `glob` findings in the legacy
+7.2.3 dependency used by Babel, Stylus, and ESLint, and three `css-what`
+findings in Webpack's `html-webpack-plugin` error-rendering chain. `glob`'s
+published fix is a major API line; `css-what` 8.1.0 is ESM-only while the
+current consumer chain is CommonJS. Do not force those major versions through
+Yarn resolutions without replacing or upgrading the consumers and checking
+the production build. Revisit these toolchain findings with that compatibility
+work; they are not part of the shipped application dependency tree.
+
+GitHub's live repository security API reported zero open Dependabot and
+code-scanning alerts on December 10, 2026. CodeQL default setup was configured
+for Actions, C#, JavaScript/TypeScript, Python, and Ruby. Those hosted counts
+do not replace local advisory audits: the new .NET finding was present locally
+before an alert appeared in GitHub. Secret scanning and its free public-repo
+push protection are enabled to prevent supported credentials from entering
+new commits.
+
 ## Frontend parser depth limit
 
 GitHub withdrew
@@ -33,7 +69,7 @@ local bound if the package changes or its callers change, then regenerate
 
 ## .NET cryptography package
 
-The solution centrally pins `System.Security.Cryptography.Pkcs` to `11.0.0`
+The solution centrally pins `System.Security.Cryptography.Pkcs` to `11.0.1`
 in `src/Directory.Packages.props`. That is the current .NET 11 patch for
 [GHSA-846f-f764-76mx](https://github.com/advisories/GHSA-846f-f764-76mx) and
 [GHSA-2fmv-rv2c-59x7](https://github.com/advisories/GHSA-2fmv-rv2c-59x7).
