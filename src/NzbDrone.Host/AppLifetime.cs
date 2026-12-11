@@ -50,6 +50,7 @@ namespace NzbDrone.Host
             _logger = logger;
 
             appLifetime.ApplicationStarted.Register(OnAppStarted);
+            appLifetime.ApplicationStopping.Register(_eventAggregator.StopAsyncDispatch);
             appLifetime.ApplicationStopped.Register(OnAppStopped);
         }
 

@@ -10,7 +10,7 @@ namespace NzbDrone.Core.Books
         List<SeriesBookLink> GetLinksBySeries(int seriesId);
         List<SeriesBookLink> GetLinksBySeriesAndAuthor(int seriesId, string foreignAuthorId);
         List<SeriesBookLink> GetLinksByBook(List<int> bookIds);
-        HashSet<int> GetClaimedBookIdsForSeriesIdentity(BookMediaType mediaType, string goodreadsSeriesId);
+        HashSet<int> GetClaimedBookIdsForSeriesIdentity(BookMediaType mediaType, string goodreadsSeriesId, string hardcoverSeriesId, string openLibrarySeriesId);
         void InsertMany(List<SeriesBookLink> model);
         void InsertMany(List<SeriesBookLink> model, IDbConnection connection, IDbTransaction transaction);
         void UpdateMany(List<SeriesBookLink> model);
@@ -43,9 +43,9 @@ namespace NzbDrone.Core.Books
             return _repo.GetLinksByBook(bookIds);
         }
 
-        public HashSet<int> GetClaimedBookIdsForSeriesIdentity(BookMediaType mediaType, string goodreadsSeriesId)
+        public HashSet<int> GetClaimedBookIdsForSeriesIdentity(BookMediaType mediaType, string goodreadsSeriesId, string hardcoverSeriesId, string openLibrarySeriesId)
         {
-            return _repo.GetClaimedBookIdsForSeriesIdentity(mediaType, goodreadsSeriesId);
+            return _repo.GetClaimedBookIdsForSeriesIdentity(mediaType, goodreadsSeriesId, hardcoverSeriesId, openLibrarySeriesId);
         }
 
         public void InsertMany(List<SeriesBookLink> model)

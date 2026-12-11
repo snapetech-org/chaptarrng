@@ -120,7 +120,7 @@ namespace Chaptarr.Core.Test.Books
             public List<SeriesBookLink> GetLinksBySeries(int seriesId) => new List<SeriesBookLink>();
             public List<SeriesBookLink> GetLinksBySeriesAndAuthor(int seriesId, string foreignAuthorId) => new List<SeriesBookLink>();
             public List<SeriesBookLink> GetLinksByBook(List<int> bookIds) => new List<SeriesBookLink>();
-            public HashSet<int> GetClaimedBookIdsForSeriesIdentity(BookMediaType mediaType, string goodreadsSeriesId) => new HashSet<int>();
+            public HashSet<int> GetClaimedBookIdsForSeriesIdentity(BookMediaType mediaType, string goodreadsSeriesId, string hardcoverSeriesId, string openLibrarySeriesId) => new HashSet<int>();
             public IEnumerable<SeriesBookLink> All() => throw new NotImplementedException();
             public int Count() => throw new NotImplementedException();
             public SeriesBookLink Find(int id) => throw new NotImplementedException();

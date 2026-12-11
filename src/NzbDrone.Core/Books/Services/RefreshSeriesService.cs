@@ -36,12 +36,41 @@ namespace NzbDrone.Core.Books
             _logger = logger;
         }
 
-        private static bool HasMatchingGoodreadsSeriesId(Series local, Series remote)
+        private static IEnumerable<(string Provider, string Id)> GetSupportedSeriesIdentities(Series series)
         {
-            // Series identity is Goodreads-backed only. Do not fall back to Amazon or title matching.
-            return local?.GoodreadsSeriesId.IsNotNullOrWhiteSpace() == true &&
-                   remote?.GoodreadsSeriesId.IsNotNullOrWhiteSpace() == true &&
-                   local.GoodreadsSeriesId.Equals(remote.GoodreadsSeriesId, StringComparison.OrdinalIgnoreCase);
+            if (series == null)
+            {
+                yield break;
+            }
+
+            if (series.GoodreadsSeriesId.IsNotNullOrWhiteSpace())
+            {
+                yield return ("goodreads", series.GoodreadsSeriesId.Trim());
+            }
+
+            if (series.HardcoverSeriesId.IsNotNullOrWhiteSpace())
+            {
+                yield return ("hardcover", series.HardcoverSeriesId.Trim());
+            }
+
+            if (series.OpenLibrarySeriesId.IsNotNullOrWhiteSpace())
+            {
+                yield return ("openlibrary", series.OpenLibrarySeriesId.Trim());
+            }
+        }
+
+        private static string GetSeriesIdentityKey(Series series)
+        {
+            var identity = GetSupportedSeriesIdentities(series).FirstOrDefault();
+            return identity.Id == null ? null : $"{identity.Provider}|{identity.Id}";
+        }
+
+        private static bool HasMatchingSupportedSeriesIdentity(Series local, Series remote)
+        {
+            var localIdentities = GetSupportedSeriesIdentities(local).ToList();
+            return GetSupportedSeriesIdentities(remote).Any(remoteIdentity => localIdentities.Any(localIdentity =>
+                localIdentity.Provider == remoteIdentity.Provider &&
+                localIdentity.Id.Equals(remoteIdentity.Id, StringComparison.OrdinalIgnoreCase)));
         }
 
         private static bool MatchesRemoteSeries(Series local, Series remote)
@@ -50,7 +79,7 @@ namespace NzbDrone.Core.Books
                    remote != null &&
                    local.MediaType == remote.MediaType &&
                    local.IsOriginal &&
-                   HasMatchingGoodreadsSeriesId(local, remote);
+                   HasMatchingSupportedSeriesIdentity(local, remote);
         }
 
         private static string BuildBookLookupKey(BookMediaType mediaType, string providerId)
@@ -238,9 +267,16 @@ namespace NzbDrone.Core.Books
         {
             // Detect upstream splits: only compare when BOTH sides have the provider ID.
             // Null/empty means "data not available", not "different series".
-            return !string.IsNullOrEmpty(local.GoodreadsSeriesId) &&
-                   !string.IsNullOrEmpty(remote.GoodreadsSeriesId) &&
-                   !local.GoodreadsSeriesId.Equals(remote.GoodreadsSeriesId, StringComparison.OrdinalIgnoreCase);
+            var localIdentities = GetSupportedSeriesIdentities(local).ToList();
+            var remoteIdentities = GetSupportedSeriesIdentities(remote).ToList();
+            if (HasMatchingSupportedSeriesIdentity(local, remote))
+            {
+                return false;
+            }
+
+            return localIdentities.Any(localIdentity => remoteIdentities.Any(remoteIdentity =>
+                localIdentity.Provider == remoteIdentity.Provider &&
+                !localIdentity.Id.Equals(remoteIdentity.Id, StringComparison.OrdinalIgnoreCase)));
         }
 
         protected override UpdateResult UpdateEntity(Series local, Series remote)
@@ -260,9 +296,9 @@ namespace NzbDrone.Core.Books
 
         protected override Series GetEntityByForeignId(Series local)
         {
-            if (!string.IsNullOrEmpty(local.GoodreadsSeriesId))
+            foreach (var identity in GetSupportedSeriesIdentities(local))
             {
-                var series = _seriesService.FindById(local.GoodreadsSeriesId, local.MediaType);
+                var series = _seriesService.FindById(identity.Id, local.MediaType);
                 if (series != null) return series;
             }
 
@@ -294,7 +330,8 @@ namespace NzbDrone.Core.Books
             var seriesInstanceType = local?.IsNarratorVariant == true ? "narrator_variant" : "original";
             var isOriginalSeries = local?.IsNarratorVariant != true;
             var claimedBookIds = isOriginalSeries
-                ? _linkService.GetClaimedBookIdsForSeriesIdentity(local.MediaType, local.GoodreadsSeriesId)
+                ? _linkService.GetClaimedBookIdsForSeriesIdentity(
+                    local.MediaType, local.GoodreadsSeriesId, local.HardcoverSeriesId, local.OpenLibrarySeriesId)
                 : new HashSet<int>();
 
             if (remote.LinkItems != null)
@@ -509,48 +546,49 @@ namespace NzbDrone.Core.Books
             _logger.Trace("[SERIES-DEBUG] RefreshSeriesInfo called for authorId {0} with {1} remote series",
                 authorId, remoteSeries.Count);
 
-            // We only persist Goodreads-backed series. Amazon-only series are considered invalid and are not saved.
-            var goodreadsBackedRemoteSeries = remoteSeries
-                .Where(s => s != null && !s.GoodreadsSeriesId.IsNullOrWhiteSpace())
+            // Keep provider-backed identities that the native Series schema can resolve. Amazon-only
+            // series remain excluded because they are not stable catalogue identities for this path.
+            var supportedRemoteSeries = remoteSeries
+                .Where(s => s != null && GetSupportedSeriesIdentities(s).Any())
                 .ToList();
 
-            if (goodreadsBackedRemoteSeries.Count != remoteSeries.Count)
+            if (supportedRemoteSeries.Count != remoteSeries.Count)
             {
-                _logger.Debug("[SERIES] Filtered {0} non-Goodreads remote series for authorId {1}",
-                    remoteSeries.Count - goodreadsBackedRemoteSeries.Count, authorId);
+                _logger.Debug("[SERIES] Filtered {0} remote series without a supported provider identity for authorId {1}",
+                    remoteSeries.Count - supportedRemoteSeries.Count, authorId);
             }
 
-            // Guardrail: if upstream returned zero Goodreads-backed series, do NOT prune existing Goodreads-backed series.
+            // Guardrail: if upstream returned no supported provider series, do not prune existing series.
             // This avoids nuking user data on transient upstream issues.
             // We still allow the migration (and future refresh passes) to clean up any invalid local rows.
-            var remoteMediaTypes = goodreadsBackedRemoteSeries
+            var remoteMediaTypes = supportedRemoteSeries
                 .Select(s => s.MediaType)
                 .Distinct()
                 .ToHashSet();
 
             if (remoteMediaTypes.Count == 0)
             {
-                _logger.Debug("[SERIES] No Goodreads-backed series returned for authorId {0}; skipping refresh", authorId);
+                _logger.Debug("[SERIES] No supported provider series returned for authorId {0}; skipping refresh", authorId);
                 return false;
             }
 
             // Defensive: prevent duplicate inserts if the metadata payload contains duplicates.
-            var providerBackedRemoteSeries = goodreadsBackedRemoteSeries
-                .GroupBy(s => $"{(int)s.MediaType}|{s.GoodreadsSeriesId?.Trim()}",
+            var providerBackedRemoteSeries = supportedRemoteSeries
+                .GroupBy(s => $"{(int)s.MediaType}|{GetSeriesIdentityKey(s)}",
                     StringComparer.OrdinalIgnoreCase)
                 .Select(g => g.First())
                 .ToList();
 
-            if (providerBackedRemoteSeries.Count != goodreadsBackedRemoteSeries.Count)
+            if (providerBackedRemoteSeries.Count != supportedRemoteSeries.Count)
             {
-                _logger.Warn("[SERIES] Metadata payload contained {0} duplicate Goodreads series entries for authorId {1}; ignoring duplicates",
-                    goodreadsBackedRemoteSeries.Count - providerBackedRemoteSeries.Count, authorId);
+                _logger.Warn("[SERIES] Metadata payload contained {0} duplicate series entries for authorId {1}; ignoring duplicates",
+                    supportedRemoteSeries.Count - providerBackedRemoteSeries.Count, authorId);
             }
 
             providerBackedRemoteSeries = FilterRemoteSeriesToLocalBooks(authorId, providerBackedRemoteSeries);
             if (providerBackedRemoteSeries.Count == 0)
             {
-                _logger.Debug("[SERIES] No Goodreads-backed series could be linked to local books for authorId {0}; skipping refresh", authorId);
+                _logger.Debug("[SERIES] No supported provider series could be linked to local books for authorId {0}; skipping refresh", authorId);
                 return false;
             }
 
@@ -564,8 +602,8 @@ namespace NzbDrone.Core.Books
             var existingBySeries = providerBackedRemoteSeries
                 .GroupBy(s => s.MediaType)
                 .SelectMany(g => _seriesService.FindById(
-                    g.Select(s => s.GoodreadsSeriesId)
-                        .Where(id => !id.IsNullOrWhiteSpace())
+                    g.SelectMany(GetSupportedSeriesIdentities)
+                        .Select(identity => identity.Id)
                         .Distinct(StringComparer.OrdinalIgnoreCase)
                         .ToList(),
                     g.Key))

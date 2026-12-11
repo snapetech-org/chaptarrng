@@ -209,7 +209,7 @@ namespace Chaptarr.Core.Test.Books
                 return _links.Where(l => ids.Contains(l.BookId)).ToList();
             }
 
-            public HashSet<int> GetClaimedBookIdsForSeriesIdentity(BookMediaType mediaType, string goodreadsSeriesId) => new HashSet<int>();
+            public HashSet<int> GetClaimedBookIdsForSeriesIdentity(BookMediaType mediaType, string goodreadsSeriesId, string hardcoverSeriesId, string openLibrarySeriesId) => new HashSet<int>();
 
             public IEnumerable<SeriesBookLink> All() => throw new NotImplementedException();
             public int Count() => throw new NotImplementedException();

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using NLog;
 using NzbDrone.Common;
@@ -13,9 +14,12 @@ namespace NzbDrone.Core.Messaging.Events
 {
     public class EventAggregator : IEventAggregator
     {
+        private const int MaxConcurrentAsyncHandlers = 32;
         private readonly Logger _logger;
         private readonly IServiceFactory _serviceFactory;
         private readonly TaskFactory _taskFactory;
+        private readonly SemaphoreSlim _asyncDispatchSlots = new SemaphoreSlim(MaxConcurrentAsyncHandlers, MaxConcurrentAsyncHandlers);
+        private int _asyncDispatchStopped;
 
         private readonly Dictionary<string, object> _eventSubscribers;
 
@@ -108,25 +112,90 @@ namespace NzbDrone.Core.Messaging.Events
             foreach (var handler in subscribers._globalHandlers)
             {
                 var handlerLocal = handler;
-
-                _taskFactory.StartNew(() =>
-                {
-                    handlerLocal.HandleAsync(@event);
-                }, TaskCreationOptions.PreferFairness)
-                .LogExceptions();
+                ScheduleAsyncHandler(() => handlerLocal.HandleAsync(@event));
             }
 
             foreach (var handler in subscribers._asyncHandlers)
             {
                 var handlerLocal = handler;
-
-                _taskFactory.StartNew(() =>
+                ScheduleAsyncHandler(() =>
                 {
                     _logger.Trace("{0} ~> {1}", eventName, handlerLocal.GetType().Name);
                     handlerLocal.HandleAsync(@event);
                     _logger.Trace("{0} <~ {1}", eventName, handlerLocal.GetType().Name);
-                }, TaskCreationOptions.PreferFairness)
-                .LogExceptions();
+                });
+            }
+        }
+
+        private void ScheduleAsyncHandler(Action callback)
+        {
+            if (Volatile.Read(ref _asyncDispatchStopped) != 0)
+            {
+                return;
+            }
+
+            // TaskFactory otherwise permits an unbounded number of queued tasks. Each task can
+            // retain an event graph and its handler dependencies until a thread-pool worker runs.
+            // Acquire before scheduling so event publishers provide backpressure during bursts.
+            _asyncDispatchSlots.Wait();
+            if (Volatile.Read(ref _asyncDispatchStopped) != 0)
+            {
+                _asyncDispatchSlots.Release();
+                return;
+            }
+
+            try
+            {
+                _taskFactory.StartNew(() =>
+                {
+                    try
+                    {
+                        callback();
+                    }
+                    finally
+                    {
+                        _asyncDispatchSlots.Release();
+                    }
+                }, TaskCreationOptions.PreferFairness).LogExceptions();
+            }
+            catch
+            {
+                _asyncDispatchSlots.Release();
+                throw;
+            }
+        }
+
+        public void StopAsyncDispatch()
+        {
+            if (Interlocked.Exchange(ref _asyncDispatchStopped, 1) != 0)
+            {
+                return;
+            }
+
+            // StopApplication runs before the host disposes singleton services. Drain work that
+            // already started so handlers do not keep running against a disposed container.
+            var acquired = 0;
+            var deadline = DateTime.UtcNow.AddSeconds(8);
+            try
+            {
+                while (acquired < MaxConcurrentAsyncHandlers)
+                {
+                    var remaining = deadline - DateTime.UtcNow;
+                    if (remaining <= TimeSpan.Zero || !_asyncDispatchSlots.Wait(remaining))
+                    {
+                        _logger.Warn("Async event handlers did not drain before the shutdown timeout");
+                        break;
+                    }
+
+                    acquired++;
+                }
+            }
+            finally
+            {
+                if (acquired > 0)
+                {
+                    _asyncDispatchSlots.Release(acquired);
+                }
             }
         }
 

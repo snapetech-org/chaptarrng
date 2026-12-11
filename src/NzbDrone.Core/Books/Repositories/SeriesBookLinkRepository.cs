@@ -10,7 +10,7 @@ namespace NzbDrone.Core.Books
         List<SeriesBookLink> GetLinksBySeries(int seriesId);
         List<SeriesBookLink> GetLinksBySeriesAndAuthor(int seriesId, string foreignAuthorId);
         List<SeriesBookLink> GetLinksByBook(List<int> bookIds);
-        HashSet<int> GetClaimedBookIdsForSeriesIdentity(BookMediaType mediaType, string goodreadsSeriesId);
+        HashSet<int> GetClaimedBookIdsForSeriesIdentity(BookMediaType mediaType, string goodreadsSeriesId, string hardcoverSeriesId, string openLibrarySeriesId);
     }
 
     public class SeriesBookLinkRepository : BasicRepository<SeriesBookLink>, ISeriesBookLinkRepository
@@ -32,26 +32,28 @@ namespace NzbDrone.Core.Books
             return GetLinksBySeries(seriesId);
         }
 
-        public HashSet<int> GetClaimedBookIdsForSeriesIdentity(BookMediaType mediaType, string goodreadsSeriesId)
+        public HashSet<int> GetClaimedBookIdsForSeriesIdentity(BookMediaType mediaType, string goodreadsSeriesId, string hardcoverSeriesId, string openLibrarySeriesId)
         {
-            if (string.IsNullOrWhiteSpace(goodreadsSeriesId))
+            if (string.IsNullOrWhiteSpace(goodreadsSeriesId) && string.IsNullOrWhiteSpace(hardcoverSeriesId) && string.IsNullOrWhiteSpace(openLibrarySeriesId))
             {
                 return new HashSet<int>();
             }
-
-            var gr = goodreadsSeriesId.Trim();
 
             var sql = @"SELECT DISTINCT sbl.""BookId""
                         FROM ""SeriesBookLink"" sbl
                         INNER JOIN ""Series"" s ON s.""Id"" = sbl.""SeriesId""
                         WHERE (s.""PreferredNarratorId"" IS NOT NULL OR (s.""Narrator"" IS NOT NULL AND TRIM(s.""Narrator"") <> ''))
                           AND s.""MediaType"" = @MediaType
-                          AND s.""GoodreadsSeriesId"" = @GoodreadsSeriesId";
+                          AND ((@GoodreadsSeriesId IS NOT NULL AND s.""GoodreadsSeriesId"" = @GoodreadsSeriesId)
+                               OR (@HardcoverSeriesId IS NOT NULL AND s.""HardcoverSeriesId"" = @HardcoverSeriesId)
+                               OR (@OpenLibrarySeriesId IS NOT NULL AND s.""OpenLibrarySeriesId"" = @OpenLibrarySeriesId))";
 
             var ids = _database.Query<int>(sql, new
             {
                 MediaType = (int)mediaType,
-                GoodreadsSeriesId = gr
+                GoodreadsSeriesId = goodreadsSeriesId,
+                HardcoverSeriesId = hardcoverSeriesId,
+                OpenLibrarySeriesId = openLibrarySeriesId
             });
 
             return ids.ToHashSet();

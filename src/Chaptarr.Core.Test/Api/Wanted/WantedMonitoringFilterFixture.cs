@@ -94,7 +94,7 @@ namespace Chaptarr.Core.Test.Api.Wanted
             public List<SeriesBookLink> GetLinksBySeries(int seriesId) => new();
             public List<SeriesBookLink> GetLinksBySeriesAndAuthor(int seriesId, string foreignAuthorId) => new();
             public List<SeriesBookLink> GetLinksByBook(List<int> bookIds) => new();
-            public HashSet<int> GetClaimedBookIdsForSeriesIdentity(BookMediaType mediaType, string goodreadsSeriesId) => new();
+            public HashSet<int> GetClaimedBookIdsForSeriesIdentity(BookMediaType mediaType, string goodreadsSeriesId, string hardcoverSeriesId, string openLibrarySeriesId) => new();
             public void InsertMany(List<SeriesBookLink> model) => throw new NotImplementedException();
             public void InsertMany(List<SeriesBookLink> model, IDbConnection connection, IDbTransaction transaction) => throw new NotImplementedException();
             public void UpdateMany(List<SeriesBookLink> model) => throw new NotImplementedException();

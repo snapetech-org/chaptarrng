@@ -218,6 +218,23 @@ namespace NzbDrone.Core.Test.MetadataSource.Hardcover
         }
 
         [Test]
+        public void should_classify_hardcover_kindle_reading_format_as_ebook()
+        {
+            var work = JObject.Parse(WorkResponse);
+            var edition = work["data"]["books_by_pk"]["editions"][0];
+            edition["edition_format"] = "Kindle";
+            edition["reading_format_id"] = 4;
+
+            _httpClient
+                .Setup(x => x.Execute(It.IsAny<HttpRequest>()))
+                .Returns<HttpRequest>(request => new HttpResponse(request,
+                    new HttpHeader { { "Content-Type", "application/json" } },
+                    work.ToString()));
+
+            Subject.GetWork("101").Books[0].IsEbook.Should().BeTrue();
+        }
+
+        [Test]
         public void should_search_and_map_native_work()
         {
             var requests = new List<HttpRequest>();

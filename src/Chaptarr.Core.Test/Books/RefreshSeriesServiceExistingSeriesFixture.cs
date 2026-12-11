@@ -245,7 +245,7 @@ namespace Chaptarr.Core.Test.Books
                     .ToList();
             }
 
-            public HashSet<int> GetClaimedBookIdsForSeriesIdentity(BookMediaType mediaType, string goodreadsSeriesId)
+            public HashSet<int> GetClaimedBookIdsForSeriesIdentity(BookMediaType mediaType, string goodreadsSeriesId, string hardcoverSeriesId, string openLibrarySeriesId)
             {
                 return new HashSet<int>(ClaimedBookIds);
             }
@@ -926,6 +926,50 @@ namespace Chaptarr.Core.Test.Books
                 Assert.That(seriesService.DeletedIds, Is.Empty);
                 Assert.That(seriesService.SeriesByAuthor.Select(s => s.Id), Contains.Item(existingSeries.Id));
                 Assert.That(seriesService.Inserted, Is.Empty);
+            });
+        }
+
+        [Test]
+        public void should_persist_hardcover_only_series_and_link_its_local_book()
+        {
+            var ebookBook = new Book
+            {
+                Id = 901,
+                AuthorId = 29,
+                Title = "Hardcover Work",
+                MediaType = BookMediaType.Ebook,
+                HardcoverBookId = "hc:1743794"
+            };
+            var remoteSeries = new Series
+            {
+                Title = "Hardcover Series",
+                HardcoverSeriesId = "hc:series-42",
+                MediaType = BookMediaType.Ebook,
+                SeriesBooks = new List<SeriesBook>
+                {
+                    new SeriesBook { Title = ebookBook.Title, BookId = ebookBook.HardcoverBookId, Position = "1" }
+                }
+            };
+
+            var bookService = DispatchProxy.Create<IBookService, BookServiceProxy>();
+            ((BookServiceProxy)(object)bookService).Books = new List<Book> { ebookBook };
+            var seriesService = new StubSeriesService();
+            var linkService = new StubSeriesBookLinkService();
+            var sut = new TestableRefreshSeriesService(
+                bookService,
+                seriesService,
+                linkService,
+                new RefreshSeriesBookLinkService(linkService, LogManager.GetCurrentClassLogger()),
+                LogManager.GetCurrentClassLogger());
+
+            var updated = sut.RefreshSeriesInfo(29, new List<Series> { remoteSeries }, new Author { Id = 29 }, false, false, null);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(updated, Is.True);
+                Assert.That(seriesService.Inserted, Has.Count.EqualTo(1));
+                Assert.That(seriesService.Inserted[0].HardcoverSeriesId, Is.EqualTo("hc:series-42"));
+                Assert.That(linkService.Inserted.Select(link => link.BookId), Is.EqualTo(new[] { ebookBook.Id }));
             });
         }
 

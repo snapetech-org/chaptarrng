@@ -6,5 +6,9 @@ namespace NzbDrone.Core.Messaging.Events
     {
         void PublishEvent<TEvent>(TEvent @event)
             where TEvent : class, IEvent;
+
+        void StopAsyncDispatch()
+        {
+        }
     }
 }

@@ -228,7 +228,7 @@ namespace Chaptarr.Core.Test.Books
         private sealed class StubSeriesBookLinkRepository : ISeriesBookLinkRepository
         {
             public List<SeriesBookLink> GetLinksByBook(List<int> bookIds) => new();
-            public HashSet<int> GetClaimedBookIdsForSeriesIdentity(BookMediaType mediaType, string goodreadsSeriesId) => new();
+            public HashSet<int> GetClaimedBookIdsForSeriesIdentity(BookMediaType mediaType, string goodreadsSeriesId, string hardcoverSeriesId, string openLibrarySeriesId) => new();
             public IEnumerable<SeriesBookLink> All() => throw new NotImplementedException();
             public int Count() => throw new NotImplementedException();
             public SeriesBookLink Find(int id) => throw new NotImplementedException();

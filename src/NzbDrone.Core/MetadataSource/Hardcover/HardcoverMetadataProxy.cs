@@ -921,7 +921,10 @@ query GetAuthorEditions($id: Int!, $limit: Int!, $offset: Int!) {
                 EditionInformation = WithFallback(GetString(edition["edition_information"]), GetString(edition["physical_information"])),
                 Publisher = GetString(AsObject(edition["publisher"])?["name"]),
                 ImageUrl = GetString(work["cached_image"]),
-                IsEbook = string.Equals(format, "ebook", StringComparison.OrdinalIgnoreCase) || string.Equals(format, "kindle edition", StringComparison.OrdinalIgnoreCase),
+                IsEbook = GetInt(edition["reading_format_id"]) == 4 ||
+                          string.Equals(format, "ebook", StringComparison.OrdinalIgnoreCase) ||
+                          string.Equals(format, "kindle edition", StringComparison.OrdinalIgnoreCase) ||
+                          string.Equals(format, "kindle", StringComparison.OrdinalIgnoreCase),
                 NumPages = GetNullableInt(edition["pages"]),
                 RatingCount = GetInt(work["ratings_count"]),
                 AverageRating = GetDouble(work["rating"]),
