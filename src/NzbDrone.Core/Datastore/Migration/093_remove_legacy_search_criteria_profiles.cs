@@ -27,7 +27,9 @@ namespace NzbDrone.Core.Datastore.Migration
 
             if (Schema.Table("Config").Exists())
             {
-                Delete.FromTable("Config").Row(new { Key = "DefaultSearchCriteriaProfileId" });
+                // Keep this as direct SQL: the generic DeleteDataExpression generator
+                // can trigger an AccessViolationException in the custom Linux x86 runtime.
+                Execute.Sql("DELETE FROM \"Config\" WHERE \"Key\" = 'DefaultSearchCriteriaProfileId';");
             }
         }
     }
