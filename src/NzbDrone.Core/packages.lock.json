@@ -136,22 +136,22 @@
       },
       "Microsoft.Playwright": {
         "type": "Direct",
-        "requested": "[1.65.2, )",
-        "resolved": "1.65.2",
-        "contentHash": "kbjxVCf6p+ZBILrCq/mW4crhEQ+fNA0FCg9C6YF2RhqZ3l2CsX3eVSx2xd5WFP3FSXUHRMzlrhGEIYd6hkWyLg==",
+        "requested": "[1.66.0, )",
+        "resolved": "1.66.0",
+        "contentHash": "XDuj4zJk3x5wzchcZdH1EYPUNUFALgQSnJTeyCU9Sp0JIqd+dtDh3/CI3zciRHeP+o209i1/M7SMqEjY1FvTnQ==",
         "dependencies": {
           "Microsoft.Bcl.AsyncInterfaces": "6.0.0"
         }
       },
       "Microsoft.SourceLink.GitHub": {
         "type": "Direct",
-        "requested": "[11.0.100, )",
-        "resolved": "11.0.100",
-        "contentHash": "aBHHGAxLog2OC1nbXyCFyfy1lG9qwYO/COBPc/5cJEqbXpiznmz+wxLU+TVrI+2LzQYFSKpn7pk+RHtx9eHe9w==",
+        "requested": "[11.0.101, )",
+        "resolved": "11.0.101",
+        "contentHash": "aqhKYJCF8l4BERVGF1KhFJCvMWcVA+dPfbpW0gFShT+x4BMz7E4EHw5krNCKxeymboL1qaeAKzezAxjtH4P5cA==",
         "dependencies": {
-          "Microsoft.Build.Tasks.Git": "11.0.100",
-          "Microsoft.SourceLink.Common": "11.0.100",
-          "System.IO.Hashing": "11.0.0"
+          "Microsoft.Build.Tasks.Git": "11.0.101",
+          "Microsoft.SourceLink.Common": "11.0.101",
+          "System.IO.Hashing": "11.0.1"
         }
       },
       "MonoTorrent": {
@@ -200,11 +200,12 @@
       },
       "PDFsharp": {
         "type": "Direct",
-        "requested": "[6.5.0, )",
-        "resolved": "6.5.0",
-        "contentHash": "H9PYxFBvbevuYT5Q/d64MX7YxzEUuhl887fFTwN4By9vAKy9m54yBk5/Pm989KmBbtB2i6cUNa3Gve8loPSYkg==",
+        "requested": "[6.5.1, )",
+        "resolved": "6.5.1",
+        "contentHash": "qKeMhMOBGkE5RODLFATLsH8aeDHgHNvxryHzLxH9cEzMH9j4TJkM2c30L81bJwxfdg235IJlcqzwdE9KZcoYgQ==",
         "dependencies": {
-          "System.Security.Cryptography.Pkcs": "8.0.1"
+          "System.Security.Cryptography.Pkcs": "8.0.2",
+          "empira.License": "7.0.0"
         }
       },
       "Polly": {
@@ -269,6 +270,11 @@
         "resolved": "2.7.0",
         "contentHash": "U+12df8UEWHgBi04YVf/Lgi2dy3SItlIYvHjjEVa/BngCQIzDCDRBk50DDByCfDvSbe5pRNFr3b7UrVK2kMcLw=="
       },
+      "empira.License": {
+        "type": "Transitive",
+        "resolved": "7.0.0",
+        "contentHash": "2jIKI2POPgf0LU7whschdoB2XCicGIbMBIxRdKCCMWC+4cMSRvuJBHSJhEA++G2gaz2jf3YbNkn9f0/lHM1d7Q=="
+      },
       "FluentMigrator": {
         "type": "Transitive",
         "resolved": "8.0.1",
@@ -298,10 +304,10 @@
       },
       "Microsoft.Build.Tasks.Git": {
         "type": "Transitive",
-        "resolved": "11.0.100",
-        "contentHash": "juE7HH7MfWolKodshqdxaJjFK3A4wp/UqMN69sVtBBU2hT2Bs1vwjAy0dwdsIUFlff0jEOqT7qcXQiD8l3+z3A==",
+        "resolved": "11.0.101",
+        "contentHash": "ntJ5XRqvrsom0s78phJ0Na8MQKaLHBXYybf419H//LCYV4qyhgvsnarQQDj4dRgHHnipm5PFQx1VAdF3nk583g==",
         "dependencies": {
-          "System.IO.Hashing": "11.0.0"
+          "System.IO.Hashing": "11.0.1"
         }
       },
       "Microsoft.Data.SqlClient.Extensions.Abstractions": {
@@ -528,8 +534,8 @@
       },
       "Microsoft.SourceLink.Common": {
         "type": "Transitive",
-        "resolved": "11.0.100",
-        "contentHash": "7BbbX7EWxjEEU1Evc5hPF7aoncC/qq0avTgyUQN7fXXexWbfy4PgDFd35U90wdomwBGkn1zaYTW7kdwxiVdtnQ=="
+        "resolved": "11.0.101",
+        "contentHash": "hX+naAch9x372zyVqWz9q4OLfOlEqpLzxnFxrJP4jFVpYjsaSIrzCgOlg0qZ216IZUmT1ky3yvA/w/CUzYNRMw=="
       },
       "Microsoft.SqlServer.Server": {
         "type": "Transitive",
@@ -617,8 +623,8 @@
       },
       "System.IO.Hashing": {
         "type": "Transitive",
-        "resolved": "11.0.0",
-        "contentHash": "U+Bv2qCYt6eONi+arSP0QIp4uTO6os6uceBsqiAwruZ+Wo2HrRhO/0tj38M9URJtS+4DhAtT3ka2TGNFYsnhyQ=="
+        "resolved": "11.0.1",
+        "contentHash": "ES2UAKbqf2VlwjGDGDj3kosrDEJ9BtEQ45MBmNKZ72wXgGsyyuv+FDORkunOYfWgf14PVbSFzLwaOeBgyXZwTg=="
       },
       "System.Security.Cryptography.ProtectedData": {
         "type": "Transitive",
@@ -661,7 +667,7 @@
           "Microsoft.Extensions.Configuration": "[11.0.1, )",
           "Microsoft.Extensions.DependencyInjection": "[11.0.1, )",
           "Microsoft.Extensions.Hosting.WindowsServices": "[11.0.1, )",
-          "Microsoft.SourceLink.GitHub": "[11.0.100, )",
+          "Microsoft.SourceLink.GitHub": "[11.0.101, )",
           "NLog": "[6.2.2, )",
           "NLog.Extensions.Logging": "[6.3.0, )",
           "Newtonsoft.Json": "[13.0.4, )",
