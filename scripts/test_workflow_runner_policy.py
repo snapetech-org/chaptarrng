@@ -300,6 +300,7 @@ class WorkflowRunnerPolicyTests(unittest.TestCase):
             "security.yml",
             "semgrep-community.yml",
             "trivy-filesystem.yml",
+            "native-audit-acceptance.yml",
             "discord-announcement.yml",
             "security-gate.yml",
         }
