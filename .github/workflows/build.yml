@@ -990,6 +990,7 @@ jobs:
 
   docker-image-build:
     name: Docker (single standard image)
+    timeout-minutes: 240
     if: >-
       (
         github.ref == 'refs/heads/main' &&
@@ -1047,6 +1048,8 @@ jobs:
 
     - name: Build image for all published architectures without pushing
       uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
+      env:
+        BUILDKIT_PROGRESS: plain
       with:
         context: .
         file: ./Dockerfile.cross
