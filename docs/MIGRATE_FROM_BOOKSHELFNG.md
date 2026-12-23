@@ -1,15 +1,20 @@
 # Move a BookshelfNG installation to ChaptarrNG
 
-## Current status — 2026-11-08
+## Current status — 2026-12-23 UTC
 
-[ChaptarrNG v0.9.986](https://github.com/snapetech-org/chaptarrng/releases/tag/v0.9.986)
-is public. The standard release includes the qualified BookshelfNG migration
-and rollback path; the legacy BookshelfNG package bridges are still disabled.
-Preview and back up each source installation before applying migration, and
-verify the migrated service before retiring the source. Publishing the release
-did not migrate any production installation or enable automatic legacy package
-identity handoff. The dated acceptance notes below retain their original
-revision and scope.
+[ChaptarrNG v0.9.1088](https://github.com/snapetech-org/chaptarrng/releases/tag/v0.9.1088)
+is public. Publishing it does not establish a production migration or enable
+legacy package bridges. The BookshelfNG Unraid migration listing is published
+from this repository and is intentionally retained. The separate
+`chaptarrng-unraid` repository still serves the fresh-install ChaptarrNG
+listing: although this repository contains
+[`templates/chaptarrng.xml`](../templates/chaptarrng.xml), that listing was
+not visible from the main repository in the CA portal on this date. Keep the
+companion until CA lists ChaptarrNG from this repository and its template path
+is verified. Community Applications publication is not evidence that the
+installed update and rollback flow passed on an Unraid host. Preview and back
+up every source installation, then verify the migrated service before
+retirement. Dated acceptance notes below retain their original scope.
 
 ## Historical qualification snapshot — 2026-11-05
 
@@ -1196,15 +1201,27 @@ ChaptarrNG database and preserves the failed restore candidate for inspection.
 
 ## Unraid
 
-> **Not approved for cutover yet.** [BookshelfNG Unraid PR #5](https://github.com/snapetech-org/bookshelfng-unraid/pull/5) contains a draft
-> template handoff; its Community Applications upgrade and rollback flow has
-> not passed acceptance. Do not change the template or start ChaptarrNG against
-> the BookshelfNG appdata until the retirement gates close.
+The BookshelfNG identity migration template is currently published in
+Community Applications from
+[`packaging/legacy/unraid/bookshelfng.xml`](../packaging/legacy/unraid/bookshelfng.xml)
+in the main `chaptarrng` repository. Keep this listing: it preserves the old
+app identity and appdata path for existing BookshelfNG installs. The ordinary
+fresh-install template is
+[`templates/chaptarrng.xml`](../templates/chaptarrng.xml), but as of
+2026-12-23 CA still served its published ChaptarrNG app from the separate
+`chaptarrng-unraid` repository. The old BookshelfNG-specific repository
+`bookshelfng-unraid` has been deleted; its former PR #5 is no longer a
+current delivery path.
+
+Publication does not mean the Community Applications update and rollback flow
+has passed on an Unraid host. Keep the companion ChaptarrNG submission until
+the main repository's ChaptarrNG app is visible and its resolved template URL
+is verified. Do not treat CA listing status as approval to migrate a
+production installation.
 
 Stop BookshelfNG and back up the full appdata directory. In **Apps > Previous
-Apps**, apply the updated BookshelfNG template. The current source candidate
-points to the standard ChaptarrNG release image; the released template still
-points to BookshelfNG until the candidate is accepted. It
+Apps**, apply the published BookshelfNG identity template. It points to the
+standard ChaptarrNG release image and
 retains the old `/config`, `/data`, `/download`, port,
 PUID/PGID, timezone, and Hardcover settings. Starting the container runs the
 regular ChaptarrNG app and its automatic migration. The old `config.xml` keeps

@@ -271,19 +271,30 @@ The feature is not a general-purpose web downloader. It depends on a source retu
 
 ### Unraid Community Applications
 
-ChaptarrNG's Unraid Community Apps template is [templates/chaptarrng.xml](templates/chaptarrng.xml),
-with repository metadata in [ca_profile.xml](ca_profile.xml). It installs the
-maintained fork image, maps the web interface on port `8789`, and provides
-separate paths for appdata, audiobooks, ebooks, and downloads. The template
-tracks the validated `main` image and uses `PUID=99` and `PGID=100` by default;
-change those values to match the ownership of your media shares.
+The canonical Unraid Community Apps source is this repository, with repository
+metadata in [ca_profile.xml](ca_profile.xml). It contains two distinct
+templates:
 
-To make ChaptarrNG searchable in Community Applications, submit the package
-repository URL `https://github.com/snapetech-org/chaptarrng` through Unraid's
-[Community Apps submission flow](https://ca.unraid.net/submit/new) and complete
-its Validate and Scan steps. The template's `TemplateURL` points to its raw XML
-in this repository. The `latest` GHCR tag remains available for stable Docker
-installs; the Unraid template follows the validated `main` image.
+- [templates/chaptarrng.xml](templates/chaptarrng.xml) is for fresh installs.
+  It installs the maintained fork image, maps the web interface on port
+  `8789`, and provides separate paths for appdata, audiobooks, ebooks, and
+  downloads. It uses `PUID=99` and `PGID=100` by default; change those values
+  to match your media shares.
+- [packaging/legacy/unraid/bookshelfng.xml](packaging/legacy/unraid/bookshelfng.xml)
+  keeps the BookshelfNG app identity and existing appdata for the migration
+  path. Keep it separate from the fresh-install template.
+
+The `chaptarrng` repository is already submitted to
+[Community Applications](https://ca.unraid.net/submit/new). As verified on
+2026-12-23, CA publishes the BookshelfNG migration template from this
+repository, while the ChaptarrNG fresh-install listing is still served by the
+separate `chaptarrng-unraid` submission. The main-repository ChaptarrNG XML
+exists but is not yet visible in CA. Keep the companion submission until CA
+shows the ChaptarrNG listing from this repository and its resolved template
+path is verified. The shared `runbooks/chaptarrng/unraid.md` runbook records
+the catalog verification procedure. The fresh-install template follows the
+validated `main` image; the `latest` GHCR tag remains available for stable
+Docker installs.
 
 ## Building from Source
 Building from source requires the .NET 11 SDK, Node.js, and Yarn. When running ChaptarrNG natively, install FFmpeg for your operating system and make sure both `ffmpeg` and `ffprobe` are available on the `PATH` used to start the application. Normal source builds do not bundle them automatically; the ChaptarrNG Docker image already includes them.
