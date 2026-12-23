@@ -432,6 +432,9 @@ class WorkflowRunnerPolicyTests(unittest.TestCase):
         self.assertIn(f"rid: osx-x64\n            runner: ${{{{ {intel_route} }}}}", desktop)
         self.assertIn(intel_route, job_block(WORKFLOW.read_text(encoding="utf-8"), "build"))
         self.assertIn("intel_macos_runner: ${{ inputs.intel_macos_runner }}", job_block(release, "validate"))
+        self.assertIn("inputs.runner_pool == 'hybrid'", job_block(release, "validate"))
+        self.assertIn('"gha-{0}-{1}-installed-handoff"', desktop)
+        self.assertIn("inputs.runner_pool == 'hybrid' && startsWith(matrix.rid, 'osx-')", desktop)
         self.assertNotIn("runner: macos-14\n", desktop)
         self.assertIn("test-bookshelf-standalone-handoff.py", desktop)
         self.assertIn("integration/standalone-handoff/windows.py", desktop)
@@ -579,7 +582,7 @@ class WorkflowRunnerPolicyTests(unittest.TestCase):
         source = (WORKFLOW.parent / "release.yml").read_text(encoding="utf-8")
         self.assertNotRegex(source, r"(?m)^  push:")
         dispatch = event_block(source, "workflow_dispatch")
-        for field, value in (("action", "publish"), ("runner_pool", "public")):
+        for field, value in (("action", "publish"),):
             input_match = re.search(
                 rf"(?ms)^      {field}:\n(?P<body>.*?)(?=^      [A-Za-z0-9_-]+:|\Z)",
                 dispatch,
@@ -587,6 +590,14 @@ class WorkflowRunnerPolicyTests(unittest.TestCase):
             self.assertIsNotNone(input_match, field)
             self.assertIn("required: true", input_match.group("body"))
             self.assertIn(f"          - {value}", input_match.group("body"))
+        pool_input = re.search(
+            r"(?ms)^      runner_pool:\n(?P<body>.*?)(?=^      [A-Za-z0-9_-]+:|\Z)",
+            dispatch,
+        )
+        self.assertIsNotNone(pool_input, "runner_pool")
+        self.assertIn("          - public", pool_input.group("body"))
+        self.assertIn("          - hybrid", pool_input.group("body"))
+        self.assertIn("default: public", pool_input.group("body"))
         self.assertIn("release_tag:", dispatch)
         self.assertIn("required: true", dispatch)
         run_name = source.split("run-name:", 1)[1].split("\non:", 1)[0]

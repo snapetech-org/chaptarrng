@@ -17,17 +17,19 @@ on:
         options:
           - publish
       runner_pool:
-        description: Select the authorized public runner pool
+        description: Select hosted runners, with hybrid adding private Apple JIT acceptance
         required: true
         type: choice
+        default: public
         options:
           - public
+          - hybrid
       release_tag:
         description: Exact existing stable release tag to validate and build
         required: true
         type: string
       intel_macos_runner:
-        description: Select the standard hosted Intel macOS runner for build and installed acceptance
+        description: Select the hosted Intel macOS runner when Apple JIT is not selected
         required: false
         type: choice
         default: macos-15-intel
@@ -53,7 +55,7 @@ jobs:
       github.event_name == 'workflow_dispatch' &&
       github.ref == 'refs/heads/main' &&
       inputs.action == 'publish' &&
-      inputs.runner_pool == 'public' &&
+      (inputs.runner_pool == 'public' || inputs.runner_pool == 'hybrid') &&
       inputs.release_tag != ''
     runs-on: ubuntu-24.04
     outputs:
@@ -79,8 +81,8 @@ jobs:
       run: |
         set -euo pipefail
         TAG="$RELEASE_TAG"
-        if [[ "$GITHUB_REF" != refs/heads/main || "$ACTION" != publish || "$RUNNER_POOL" != public ]]; then
-          echo 'Releases require a main-branch workflow dispatch with action=publish and pool=public.' >&2
+        if [[ "$GITHUB_REF" != refs/heads/main || "$ACTION" != publish || ("$RUNNER_POOL" != public && "$RUNNER_POOL" != hybrid) ]]; then
+          echo 'Releases require a main-branch workflow dispatch with action=publish and pool=public or hybrid.' >&2
           exit 1
         fi
         if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
@@ -144,6 +146,7 @@ jobs:
       release_tag: ${{ needs.preflight.outputs.release_tag }}
       release_sha: ${{ needs.preflight.outputs.release_sha }}
       intel_macos_runner: ${{ inputs.intel_macos_runner }}
+      macos_runner_pool: ${{ inputs.runner_pool == 'hybrid' && 'private' || 'public' }}
 
   security:
     if: needs.preflight.outputs.release_requested == 'true'
@@ -165,7 +168,7 @@ jobs:
         (
           github.ref == 'refs/heads/main' &&
           inputs.action == 'publish' &&
-          inputs.runner_pool == 'public'
+          (inputs.runner_pool == 'public' || inputs.runner_pool == 'hybrid')
         )
       ) &&
       (
@@ -394,7 +397,7 @@ jobs:
         (
           github.ref == 'refs/heads/main' &&
           inputs.action == 'publish' &&
-          inputs.runner_pool == 'public'
+          (inputs.runner_pool == 'public' || inputs.runner_pool == 'hybrid')
         )
       ) &&
       (
@@ -436,7 +439,7 @@ jobs:
         (
           github.ref == 'refs/heads/main' &&
           inputs.action == 'publish' &&
-          inputs.runner_pool == 'public'
+          (inputs.runner_pool == 'public' || inputs.runner_pool == 'hybrid')
         )
       ) &&
       (
@@ -518,7 +521,7 @@ jobs:
         (
           github.ref == 'refs/heads/main' &&
           inputs.action == 'publish' &&
-          inputs.runner_pool == 'public'
+          (inputs.runner_pool == 'public' || inputs.runner_pool == 'hybrid')
         )
       ) &&
       (
@@ -825,7 +828,10 @@ jobs:
     name: Validate ${{ matrix.rid }} installed migration and rollback before publication
     needs: [release, standalone-assets]
     timeout-minutes: 40
-    runs-on: ${{ matrix.runner }}
+    runs-on: >-
+      ${{ inputs.runner_pool == 'hybrid' && startsWith(matrix.rid, 'osx-') &&
+          (matrix.rid == 'osx-x64' && fromJSON(format('{{"group":"private-apple-builds","labels":["self-hosted","macOS","X64","private-apple","ng-shared-main-chaptarrng","ng-main-run-{0}","gha-{0}-{1}-installed-handoff"]}}', github.run_id, strategy.job-index)) ||
+           fromJSON(format('{{"group":"private-apple-builds","labels":["self-hosted","macOS","ARM64","private-apple","ng-shared-main-chaptarrng","ng-main-run-{0}","gha-{0}-{1}-installed-handoff"]}}', github.run_id, strategy.job-index))) || matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
@@ -934,7 +940,7 @@ jobs:
       github.event_name == 'workflow_dispatch' &&
       github.ref == 'refs/heads/main' &&
       inputs.action == 'publish' &&
-      inputs.runner_pool == 'public'
+      (inputs.runner_pool == 'public' || inputs.runner_pool == 'hybrid')
     runs-on: windows-2025
     permissions:
       contents: read
@@ -1000,7 +1006,7 @@ jobs:
         (
           github.ref == 'refs/heads/main' &&
           inputs.action == 'publish' &&
-          inputs.runner_pool == 'public'
+          (inputs.runner_pool == 'public' || inputs.runner_pool == 'hybrid')
         )
       ) &&
       (
@@ -1096,7 +1102,7 @@ jobs:
         (
           github.ref == 'refs/heads/main' &&
           inputs.action == 'publish' &&
-          inputs.runner_pool == 'public'
+          (inputs.runner_pool == 'public' || inputs.runner_pool == 'hybrid')
         )
       ) &&
       (
@@ -1169,7 +1175,7 @@ jobs:
         (
           github.ref == 'refs/heads/main' &&
           inputs.action == 'publish' &&
-          inputs.runner_pool == 'public'
+          (inputs.runner_pool == 'public' || inputs.runner_pool == 'hybrid')
         )
       ) &&
       (
@@ -1350,7 +1356,7 @@ jobs:
         (
           github.ref == 'refs/heads/main' &&
           inputs.action == 'publish' &&
-          inputs.runner_pool == 'public'
+          (inputs.runner_pool == 'public' || inputs.runner_pool == 'hybrid')
         )
       ) &&
       (

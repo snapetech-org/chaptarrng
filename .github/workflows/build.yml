@@ -5,8 +5,9 @@ run-name: >-
   ${{ github.event_name == 'workflow_dispatch' && inputs.pr_number != '' &&
       format('owner-pr:{0}:{1}:{2}:action:{3}:pool:{4}', inputs.pr_number, inputs.pr_sha,
         inputs.target_run_id, inputs.action, inputs.runner_pool) ||
-      (github.event_name == 'workflow_dispatch' &&
-       format('action:{0}:pool:{1}', inputs.action, inputs.runner_pool)) || github.workflow }}
+      (inputs.action != '' &&
+       format('action:{0}:pool:{1}', inputs.action,
+         inputs.runner_pool == 'public' && inputs.macos_runner_pool == 'private' && 'hybrid' || inputs.runner_pool)) || github.workflow }}
 
 on:
   pull_request_target:
@@ -30,6 +31,10 @@ on:
         required: false
         type: string
         default: macos-15-intel
+      macos_runner_pool:
+        required: false
+        type: string
+        default: public
     secrets:
       DOCKERHUB_USERNAME:
         required: true
@@ -45,6 +50,14 @@ on:
           - ci
       runner_pool:
         description: Select compatible GitHub-hosted or private JIT runners
+        required: true
+        type: choice
+        default: public
+        options:
+          - public
+          - private
+      macos_runner_pool:
+        description: Select hosted or private Apple JIT for the Intel macOS build
         required: true
         type: choice
         default: public
@@ -169,6 +182,7 @@ jobs:
         github.ref == 'refs/heads/main' &&
         inputs.action == 'ci' &&
         (inputs.runner_pool == 'private' || inputs.runner_pool == 'public') &&
+        (inputs.macos_runner_pool == 'private' || inputs.macos_runner_pool == 'public') &&
         inputs.pr_number == '' &&
         inputs.runner_policy_only != true &&
         inputs.rpm_bridge_only != true &&
@@ -178,13 +192,16 @@ jobs:
         github.ref == 'refs/heads/main' &&
         inputs.action == 'publish' &&
         (inputs.runner_pool == 'private' || inputs.runner_pool == 'public') &&
+        (inputs.macos_runner_pool == 'private' || inputs.macos_runner_pool == 'public') &&
         inputs.release_tag != '' &&
         inputs.release_sha != ''
       )
     # Public CI uses native x64 hosted runners. The explicit private route stays
     # available for jobs that need the JIT environment or exact runner receipt.
     runs-on: >-
-      ${{ inputs.runner_pool == 'public' &&
+      ${{ matrix.platform == 'macos-intel' && inputs.macos_runner_pool == 'private' &&
+          fromJSON(format('{{"group":"private-apple-builds","labels":["self-hosted","macOS","X64","private-apple","ng-shared-main-chaptarrng","ng-main-run-{0}","gha-{0}-{1}-build"]}}', github.run_id, strategy.job-index)) ||
+          inputs.runner_pool == 'public' &&
           (matrix.platform == 'windows-x64' && 'windows-2025' ||
            matrix.platform == 'macos-intel' &&
              (inputs.intel_macos_runner == 'macos-26-intel' && 'macos-26-intel' || 'macos-15-intel') ||
