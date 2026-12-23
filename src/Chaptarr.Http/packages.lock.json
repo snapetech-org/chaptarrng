@@ -433,24 +433,24 @@
       },
       "TestableIO.System.IO.Abstractions": {
         "type": "Transitive",
-        "resolved": "22.3.0",
-        "contentHash": "2dqQ5AEE61NkQ/0F31mhOXYhgzZOtC+RUuJajwYa7gPgZBqJVe9Mc/hnqXEbBSDOxGZ7hYsmULjzK3yqewB3FA==",
+        "resolved": "23.1.1",
+        "contentHash": "Ott70FvlLUs7TShQNxMnRQuoeg6FDHzAj+xDYz/qkXRyqJfbJSg+ztwOsoYY2NeTd0cRGt/wv+Gjuz1SY+Loxw==",
         "dependencies": {
-          "Testably.Abstractions.FileSystem.Interface": "10.4.0"
+          "Testably.Abstractions.FileSystem.Interface": "11.1.0"
         }
       },
       "TestableIO.System.IO.Abstractions.Wrappers": {
         "type": "Transitive",
-        "resolved": "22.3.0",
-        "contentHash": "9TsOEcwIGJXHjkZ/lIpg6KnoRjxpZZ/LpMvNddcXEvmcxWKZdbhSy2UWMpy3oN8klbQ3dcpxbp9AddQk0zE+Kg==",
+        "resolved": "23.1.1",
+        "contentHash": "JxCzAnfAUxLcv+D2sQmuhXlgTffEDrGhL+nUW6jiduvHTzdtAvv5oT4fH/8t9xc6JqGGj9WcF+Uj7OTNuxGyGQ==",
         "dependencies": {
-          "Testably.Abstractions.FileSystem.Interface": "10.4.0"
+          "Testably.Abstractions.FileSystem.Interface": "11.1.0"
         }
       },
       "Testably.Abstractions.FileSystem.Interface": {
         "type": "Transitive",
-        "resolved": "10.4.0",
-        "contentHash": "7G5NzIjs7544Dit0uuvYOOAzD8E4alQS2ENPGT3HV1Ks/1r55O7X4d9g6L273n70IDkgqNdBCmrkWxJLn0xCZA=="
+        "resolved": "11.1.0",
+        "contentHash": "ijeocqwxQWPlcneMvPrPvKbVMTVtqwp3lAOZXuAtMGJFKmzFnFc7W02QsIi8bEZDkpK8ubTz7tLAoSaYVIo7Ng=="
       },
       "chaptarr.common": {
         "type": "Project",
@@ -470,7 +470,7 @@
           "Sentry": "[6.13.0, )",
           "SharpZipLib": "[1.4.2, )",
           "System.Configuration.ConfigurationManager": "[11.0.1, )",
-          "System.IO.Abstractions": "[22.3.0, )",
+          "System.IO.Abstractions": "[23.1.1, )",
           "System.ServiceProcess.ServiceController": "[11.0.1, )"
         }
       },
@@ -507,7 +507,7 @@
           "SQLitePCLRaw.bundle_e_sqlite3": "[3.0.5, )",
           "SkiaSharp": "[4.159.0, )",
           "SkiaSharp.NativeAssets.Linux.NoDependencies": "[4.159.0, )",
-          "System.IO.Abstractions": "[22.3.0, )",
+          "System.IO.Abstractions": "[23.1.1, )",
           "System.Security.Cryptography.Pkcs": "[11.0.1, )",
           "TagLibSharp-Lidarr": "[2.4.0, )"
         }
@@ -520,7 +520,7 @@
           "Microsoft.Data.Sqlite": "[11.0.1, )",
           "Microsoft.SourceLink.GitHub": "[11.0.101, )",
           "NLog": "[6.2.2, )",
-          "System.IO.Abstractions": "[22.3.0, )"
+          "System.IO.Abstractions": "[23.1.1, )"
         }
       },
       "TagLibSharp-Lidarr": {
@@ -811,12 +811,12 @@
       },
       "System.IO.Abstractions": {
         "type": "CentralTransitive",
-        "requested": "[22.3.0, )",
-        "resolved": "22.3.0",
-        "contentHash": "dHMHwd6rl1CFJvdD9jnahy3ZjU67huvUCNhitH+7mzg8ZfLocc5ZQyKmUQMUJiQdElARWJBw0XQQzP6BCKsglA==",
+        "requested": "[23.1.1, )",
+        "resolved": "23.1.1",
+        "contentHash": "/VPOsO7AtJc3Gxyvy9XS9XL0F3sZZ+jIwkcVtqWugzDQLCKeI3yJbXbZsKniN2N2TC2cYUQLTTaXNE8s0kKUhg==",
         "dependencies": {
-          "TestableIO.System.IO.Abstractions": "22.3.0",
-          "TestableIO.System.IO.Abstractions.Wrappers": "22.3.0"
+          "TestableIO.System.IO.Abstractions": "23.1.1",
+          "TestableIO.System.IO.Abstractions.Wrappers": "23.1.1"
         }
       },
       "System.Security.Cryptography.Pkcs": {
