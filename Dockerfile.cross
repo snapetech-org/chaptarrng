@@ -5,7 +5,7 @@
 
 ###### node stage ######
 # Use a pinned Node image instead of curl|bash installers.
-FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:11.0.101-resolute@sha256:6a14ece77c00a311b43289dd63ba7ae5aec70242374648fb9c32e629a1434f7d AS node
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:11.0.101-resolute@sha256:2a660309f71c98a08ed4f643fa97af262918c1ceb692121c05b08ad9b5e36e01 AS node
 ARG BUILDARCH
 COPY packaging/scripts/patch-npm-picomatch.sh /tmp/patch-npm-picomatch.sh
 RUN set -eux; \
@@ -78,7 +78,7 @@ RUN bash /tmp/build-hardened-expat-package.sh && rm /tmp/build-hardened-expat-pa
 
 ###### deps stage ######
 # Always build on the native architecture for speed
-FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:11.0.101-resolute@sha256:6a14ece77c00a311b43289dd63ba7ae5aec70242374648fb9c32e629a1434f7d AS deps
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:11.0.101-resolute@sha256:2a660309f71c98a08ed4f643fa97af262918c1ceb692121c05b08ad9b5e36e01 AS deps
 WORKDIR /src
 RUN --mount=type=bind,source=packaging/scripts/update-ubuntu-index.sh,target=/tmp/update-index.sh \
     sh /tmp/update-index.sh && apt-get upgrade -y && apt-get purge -y wget \
