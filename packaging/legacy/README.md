@@ -11,10 +11,10 @@ the BookshelfNG identity template
 [`unraid/bookshelfng.xml`](unraid/bookshelfng.xml) is listed in Community
 Applications from the main `chaptarrng` repository. It is intentionally kept
 for existing installs. Publication does not establish Unraid-host update or
-rollback acceptance. The separate fresh-install ChaptarrNG listing remained
-under `chaptarrng-unraid` on 2026-12-23. The shared
-`runbooks/chaptarrng/unraid.md` runbook records the catalog verification
-procedure.
+rollback acceptance. The separate `chaptarrng-unraid` repository was deleted
+on 2026-12-23; CA may retain its old ChaptarrNG listing until the next catalog
+build. The shared `runbooks/chaptarrng/unraid.md` runbook records the catalog
+verification procedure.
 
 The AppImage and Flatpak launchers now use `desktop/bookshelfng-supervisor.sh`.
 It records first-start state, checks the configured local `/ping` and migrated

@@ -5,16 +5,17 @@
 [ChaptarrNG v0.9.1088](https://github.com/snapetech-org/chaptarrng/releases/tag/v0.9.1088)
 is public. Publishing it does not establish a production migration or enable
 legacy package bridges. The BookshelfNG Unraid migration listing is published
-from this repository and is intentionally retained. The separate
-`chaptarrng-unraid` repository still serves the fresh-install ChaptarrNG
-listing: although this repository contains
-[`templates/chaptarrng.xml`](../templates/chaptarrng.xml), that listing was
-not visible from the main repository in the CA portal on this date. Keep the
-companion until CA lists ChaptarrNG from this repository and its template path
-is verified. Community Applications publication is not evidence that the
-installed update and rollback flow passed on an Unraid host. Preview and back
-up every source installation, then verify the migrated service before
-retirement. Dated acceptance notes below retain their original scope.
+from this repository and is intentionally retained. The `chaptarrng-unraid`
+repository was deleted on 2026-12-23 after CA showed its ChaptarrNG listing
+while the main submission still showed only BookshelfNG. CA's cached row may
+remain until its next catalog build. Verify that CA lists both
+[`templates/chaptarrng.xml`](../templates/chaptarrng.xml) and
+[`packaging/legacy/unraid/bookshelfng.xml`](../packaging/legacy/unraid/bookshelfng.xml)
+from this repository after that read. Community Applications publication is
+not evidence that the installed update and rollback flow passed on an Unraid
+host. Preview and back up every source installation, then verify the migrated
+service before retirement. Dated acceptance notes below retain their original
+scope.
 
 ## Historical qualification snapshot — 2026-11-05
 
@@ -1208,16 +1209,15 @@ in the main `chaptarrng` repository. Keep this listing: it preserves the old
 app identity and appdata path for existing BookshelfNG installs. The ordinary
 fresh-install template is
 [`templates/chaptarrng.xml`](../templates/chaptarrng.xml), but as of
-2026-12-23 CA still served its published ChaptarrNG app from the separate
-`chaptarrng-unraid` repository. The old BookshelfNG-specific repository
-`bookshelfng-unraid` has been deleted; its former PR #5 is no longer a
-current delivery path.
+2026-12-23 it was not yet visible in CA. The separate `chaptarrng-unraid`
+repository has since been deleted. CA may retain its cached ChaptarrNG row
+until the next catalog build; verify both current rows resolve to this
+repository. The old BookshelfNG-specific repository `bookshelfng-unraid` has
+also been deleted; its former PR #5 is no longer a current delivery path.
 
 Publication does not mean the Community Applications update and rollback flow
-has passed on an Unraid host. Keep the companion ChaptarrNG submission until
-the main repository's ChaptarrNG app is visible and its resolved template URL
-is verified. Do not treat CA listing status as approval to migrate a
-production installation.
+has passed on an Unraid host. Do not treat CA listing status as approval to
+migrate a production installation.
 
 Stop BookshelfNG and back up the full appdata directory. In **Apps > Previous
 Apps**, apply the published BookshelfNG identity template. It points to the

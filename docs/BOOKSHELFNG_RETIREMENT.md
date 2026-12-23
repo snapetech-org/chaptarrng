@@ -16,10 +16,11 @@ migration template from this repository at
 [`packaging/legacy/unraid/bookshelfng.xml`](../packaging/legacy/unraid/bookshelfng.xml);
 that listing is intentionally retained. The regular ChaptarrNG template
 [`templates/chaptarrng.xml`](../templates/chaptarrng.xml) is present here but
-was not listed from this repository in CA on 2026-12-23. The live ChaptarrNG
-listing still came from `chaptarrng-unraid`. Keep that companion until the
-main-repository app appears with the correct resolved template path. CA
-publication is distinct from testing an actual Unraid update and rollback.
+was not listed from this repository in CA on 2026-12-23. The separate
+`chaptarrng-unraid` repository has since been deleted. Its cached ChaptarrNG
+listing may remain until the next CA catalog build. Verify both current rows
+resolve to the main repository after that read. CA publication is distinct
+from testing an actual Unraid update and rollback.
 
 At the current repository state, `CHAPTARRNG_RELEASE_READY` and
 `BOOKSHELFNG_RELEASE_READY` are true, while
