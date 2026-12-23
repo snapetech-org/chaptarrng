@@ -18,6 +18,13 @@ on:
       - 'security/gh-verifier-assets.json'
       - '.github/workflows/native-audit-acceptance.yml'
   workflow_dispatch:
+    inputs:
+      runner_pool:
+        description: Select compatible GitHub-hosted or private Apple JIT runners
+        required: true
+        type: choice
+        default: public
+        options: [public, private]
 permissions:
   contents: read
 concurrency:
@@ -90,7 +97,10 @@ jobs:
   installed:
     needs: archives
     name: Installed ${{ matrix.rid }} audit recovery
-    runs-on: ${{ matrix.runner }}
+    runs-on: >-
+      ${{ inputs.runner_pool == 'private' && startsWith(matrix.rid, 'osx-') &&
+          (matrix.rid == 'osx-x64' && fromJSON(format('{{"group":"private-apple-builds","labels":["self-hosted","macOS","X64","private-apple","ng-shared-main-chaptarrng","ng-main-run-{0}","gha-{0}-{1}-native-audit-installed"]}}', github.run_id, strategy.job-index)) ||
+           fromJSON(format('{{"group":"private-apple-builds","labels":["self-hosted","macOS","ARM64","private-apple","ng-shared-main-chaptarrng","ng-main-run-{0}","gha-{0}-{1}-native-audit-installed"]}}', github.run_id, strategy.job-index))) || matrix.runner }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
