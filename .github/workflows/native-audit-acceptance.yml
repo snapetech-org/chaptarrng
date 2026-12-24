@@ -20,7 +20,7 @@ on:
   workflow_dispatch:
     inputs:
       runner_pool:
-        description: Select compatible GitHub-hosted or private Apple JIT runners
+        description: Use hosted native platforms; the private Apple JIT runner is below its disk floor
         required: true
         type: choice
         default: public
@@ -33,6 +33,8 @@ concurrency:
   # waits. Its exact source/hash evidence remains valid when app inputs match.
   cancel-in-progress: false
 jobs:
+  # This workflow is not broker-admitted. Its archive matrix also includes
+  # native ARM64, macOS, and Windows targets unavailable in the Linux JIT pool.
   frontend:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04

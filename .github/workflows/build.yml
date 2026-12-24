@@ -6,8 +6,8 @@ run-name: >-
       format('owner-pr:{0}:{1}:{2}:action:{3}:pool:{4}', inputs.pr_number, inputs.pr_sha,
         inputs.target_run_id, inputs.action, inputs.runner_pool) ||
       (inputs.action != '' &&
-       format('action:{0}:pool:{1}', inputs.action,
-         inputs.runner_pool == 'public' && inputs.macos_runner_pool == 'private' && 'hybrid' || inputs.runner_pool)) || github.workflow }}
+       format('action:{0}:pool:{1}:macos:{2}:windows:{3}', inputs.action,
+         inputs.runner_pool, inputs.macos_runner_pool, inputs.windows_runner_pool)) || github.workflow }}
 
 on:
   pull_request_target:
@@ -35,6 +35,10 @@ on:
         required: false
         type: string
         default: public
+      windows_runner_pool:
+        required: false
+        type: string
+        default: public
     secrets:
       DOCKERHUB_USERNAME:
         required: true
@@ -49,15 +53,23 @@ on:
         options:
           - ci
       runner_pool:
-        description: Select compatible GitHub-hosted or private JIT runners
+        description: Use private JIT for Linux x64; select hosted only for a documented JIT capability issue
+        required: true
+        type: choice
+        default: private
+        options:
+          - private
+          - public
+      macos_runner_pool:
+        description: Use hosted macOS because the private Apple runner is below its disk floor
         required: true
         type: choice
         default: public
         options:
           - public
           - private
-      macos_runner_pool:
-        description: Select hosted or private Apple JIT for the Intel macOS build
+      windows_runner_pool:
+        description: Use hosted Windows because no compatible private runner is registered
         required: true
         type: choice
         default: public
@@ -102,9 +114,10 @@ on:
         required: false
         type: string
 
-# Build validation runs from an explicit main-branch hosted/private dispatch or
+# Build validation runs from an explicit main-branch private-JIT-first dispatch or
 # an exact release tag passed through the main-branch reusable workflow call.
-# Trusted owner PRs use a metadata-only public-hosted route.
+# Trusted owner PRs use a metadata-only hosted route to keep PR-controlled work
+# outside the trusted private JIT pool.
 concurrency:
   group: build-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}-${{ github.event.action == 'edited' && 'metadata' || 'code' }}
   cancel-in-progress: false
@@ -121,7 +134,7 @@ jobs:
         (
           github.ref == 'refs/heads/main' &&
           inputs.action == 'ci' &&
-          inputs.runner_pool == 'public'
+          (inputs.runner_pool == 'private' || inputs.runner_pool == 'public')
         )
       ) &&
       (
@@ -136,7 +149,10 @@ jobs:
         contains(github.event.pull_request.labels.*.name, 'pool:public') &&
         (github.event.action != 'edited' || github.event.changes.body != null)
       )
+    # This job validates PR metadata and keeps PR-controlled content on hosted
+    # runners; it is not a trusted main-branch build lane.
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     permissions:
       contents: read
     steps:
@@ -183,6 +199,7 @@ jobs:
         inputs.action == 'ci' &&
         (inputs.runner_pool == 'private' || inputs.runner_pool == 'public') &&
         (inputs.macos_runner_pool == 'private' || inputs.macos_runner_pool == 'public') &&
+        (inputs.windows_runner_pool == 'private' || inputs.windows_runner_pool == 'public') &&
         inputs.pr_number == '' &&
         inputs.runner_policy_only != true &&
         inputs.rpm_bridge_only != true &&
@@ -193,22 +210,24 @@ jobs:
         inputs.action == 'publish' &&
         (inputs.runner_pool == 'private' || inputs.runner_pool == 'public') &&
         (inputs.macos_runner_pool == 'private' || inputs.macos_runner_pool == 'public') &&
+        (inputs.windows_runner_pool == 'private' || inputs.windows_runner_pool == 'public') &&
         inputs.release_tag != '' &&
         inputs.release_sha != ''
       )
-    # Public CI uses native x64 hosted runners. The explicit private route stays
-    # available for jobs that need the JIT environment or exact runner receipt.
+    # Linux x64 defaults to private JIT. Native macOS/Windows routes remain
+    # explicit because their private capacity is currently unavailable.
     runs-on: >-
       ${{ matrix.platform == 'macos-intel' && inputs.macos_runner_pool == 'private' &&
           fromJSON(format('{{"group":"private-apple-builds","labels":["self-hosted","macOS","X64","private-apple","ng-shared-main-chaptarrng","ng-main-run-{0}","gha-{0}-{1}-build"]}}', github.run_id, strategy.job-index)) ||
-          inputs.runner_pool == 'public' &&
-          (matrix.platform == 'windows-x64' && 'windows-2025' ||
-           matrix.platform == 'macos-intel' &&
-             (inputs.intel_macos_runner == 'macos-26-intel' && 'macos-26-intel' || 'macos-15-intel') ||
-           'ubuntu-22.04') ||
-          (matrix.platform == 'windows-x64' && fromJSON(format('{{"group":"packer-windows","labels":["self-hosted","Windows","X64","on-demand","packer-windows","ChaptarrNG","gha-{0}-{1}-build"]}}', github.run_id, strategy.job-index)) ||
-           matrix.platform == 'macos-intel' && fromJSON(format('{{"group":"private-apple-builds","labels":["self-hosted","macOS","X64","private-apple","ng-shared-main-chaptarrng","ng-main-run-{0}","gha-{0}-{1}-build"]}}', github.run_id, strategy.job-index)) ||
-           fromJSON(format('{{"group":"ng-shared-main-jit","labels":["self-hosted","linux","x64","ng-shared-main-chaptarrng","ng-main-run-{0}"]}}', github.run_id))) }}
+          matrix.platform == 'windows-x64' && inputs.windows_runner_pool == 'private' &&
+          fromJSON(format('{{"group":"packer-windows","labels":["self-hosted","Windows","X64","on-demand","packer-windows","ChaptarrNG","gha-{0}-{1}-build"]}}', github.run_id, strategy.job-index)) ||
+          matrix.platform == 'linux-x64' && inputs.runner_pool == 'private' &&
+          fromJSON(format('{{"group":"ng-shared-main-jit","labels":["self-hosted","linux","x64","ng-shared-main-chaptarrng","ng-main-run-{0}","gha-{0}-{1}-build"]}}', github.run_id, strategy.job-index)) ||
+          matrix.platform == 'windows-x64' && 'windows-2025' ||
+          matrix.platform == 'macos-intel' &&
+            (inputs.intel_macos_runner == 'macos-26-intel' && 'macos-26-intel' || 'macos-15-intel') ||
+          'ubuntu-22.04' }}
+    timeout-minutes: 360
     strategy:
       fail-fast: false
       matrix:
@@ -875,6 +894,7 @@ jobs:
         inputs.release_sha != ''
       )
     runs-on: ${{ inputs.runner_pool == 'public' && 'ubuntu-24.04' || fromJSON(format('{{"group":"ng-shared-main-jit","labels":["self-hosted","linux","x64","ng-shared-main-chaptarrng","ng-main-run-{0}","gha-{0}-postgres-migrations"]}}', github.run_id)) }}
+    timeout-minutes: 90
     env:
       CHAPTARRNG_POSTGRES_IMAGE: docker.io/library/postgres:16-bookworm@sha256:5264710be20f409750ac6dc4e5706dcef929c87e241605463f0f9aefa932a8d9
     services:
@@ -1076,6 +1096,7 @@ jobs:
       inputs.pr_number == '' &&
       github.ref == 'refs/heads/main'
     runs-on: ${{ fromJSON(format('{{"group":"ng-shared-main-jit","labels":["self-hosted","linux","x64","ng-shared-main-chaptarrng","ng-main-run-{0}","gha-{0}-private-runner-policy"]}}', github.run_id)) }}
+    timeout-minutes: 20
     permissions:
       contents: read
     steps:
@@ -1108,6 +1129,7 @@ jobs:
         contains(github.event.pull_request.labels.*.name, 'pool:public')
       )
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     permissions:
       actions: write
       contents: none
@@ -1177,6 +1199,7 @@ jobs:
       inputs.runner_policy_only != true &&
       github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
+    timeout-minutes: 360
     permissions:
       contents: read
       pull-requests: read
@@ -1287,6 +1310,7 @@ jobs:
       inputs.runner_policy_only != true &&
       github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     permissions:
       checks: write
       contents: none

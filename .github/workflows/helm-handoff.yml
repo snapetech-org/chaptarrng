@@ -12,10 +12,10 @@ on:
         options:
           - ci
       runner_pool:
-        description: Select compatible GitHub-hosted or private JIT runners
+        description: Use the approved private Linux JIT runner
         required: true
         type: choice
-        default: public
+        default: private
         options:
           - public
           - private
