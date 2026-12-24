@@ -395,7 +395,7 @@ class WorkflowRunnerPolicyTests(unittest.TestCase):
                         f"{workflow_path}: {line}",
                     )
 
-    def test_release_builders_default_to_private_jit_without_changing_gates(self) -> None:
+    def test_release_builders_default_to_public_hosted_without_changing_gates(self) -> None:
         release = (WORKFLOW.parent / "release.yml").read_text(encoding="utf-8")
         docker = (WORKFLOW.parent / "docker-publish.yml").read_text(encoding="utf-8")
         distribution = (WORKFLOW.parent / "release-distribution.yml").read_text(encoding="utf-8")
@@ -415,7 +415,7 @@ class WorkflowRunnerPolicyTests(unittest.TestCase):
             self.assertIn('"group":"ng-shared-main-jit"', source)
             self.assertIn("inputs.runner_pool == 'private'", source)
             self.assertIn("inputs.runner_pool == 'public'", source)
-            self.assertIn("default: private", event_block(source, "workflow_dispatch"))
+            self.assertIn("default: public", event_block(source, "workflow_dispatch"))
         for name in ("platform-runtime-packs", "standalone-assets", "rpm-source"):
             job = job_block(release, name)
             self.assertIn('"group":"ng-shared-main-jit"', job, name)
@@ -526,14 +526,14 @@ class WorkflowRunnerPolicyTests(unittest.TestCase):
         self.assertIn("${BOOKSHELFNG_API_CONTRACT_SCRIPT:?", compose)
         self.assertIn("target: /harness/bookshelfng-api-contract.mjs", compose)
 
-    def test_standalone_asset_validation_defaults_to_private_jit(self) -> None:
+    def test_standalone_asset_validation_defaults_to_public_hosted(self) -> None:
         path = WORKFLOW.parent / "standalone-asset-validation.yml"
         source = path.read_text(encoding="utf-8")
         self.assertTrue(
             source.startswith("# ng-runner-policy: trusted-hosted-or-private-jit-v1"),
             path.name,
         )
-        self.assertIn("default: private", event_block(source, "workflow_dispatch"))
+        self.assertIn("default: public", event_block(source, "workflow_dispatch"))
 
         for job_name in (
             "verify-runtime-pack-install",
@@ -614,7 +614,7 @@ class WorkflowRunnerPolicyTests(unittest.TestCase):
         self.assertIn('"macOS","ARM64"', macos)
         self.assertIn("matrix.runner", macos)
 
-    def test_release_workflows_default_to_private_jit_for_compatible_linux_jobs(self) -> None:
+    def test_release_workflows_default_to_public_hosted_for_compatible_linux_jobs(self) -> None:
         build = (WORKFLOW.parent / "build.yml").read_text(encoding="utf-8")
         self.assertTrue(
             build.startswith(
@@ -622,7 +622,7 @@ class WorkflowRunnerPolicyTests(unittest.TestCase):
             )
         )
         dispatch = event_block(build, "workflow_dispatch")
-        self.assertIn("default: private", dispatch)
+        self.assertIn("default: public", dispatch)
         self.assertIn("inputs.runner_pool == 'private'", job_block(build, "build"))
         self.assertIn("inputs.macos_runner_pool == 'private'", job_block(build, "build"))
         self.assertIn("inputs.windows_runner_pool == 'private'", job_block(build, "build"))
@@ -655,7 +655,7 @@ class WorkflowRunnerPolicyTests(unittest.TestCase):
         self.assertIsNotNone(pool_input, "runner_pool")
         self.assertIn("          - public", pool_input.group("body"))
         self.assertIn("          - private", pool_input.group("body"))
-        self.assertIn("default: private", pool_input.group("body"))
+        self.assertIn("default: public", pool_input.group("body"))
         for field in ("macos_runner_pool", "windows_runner_pool"):
             input_match = re.search(
                 rf"(?ms)^      {field}:\n(?P<body>.*?)(?=^      [A-Za-z0-9_-]+:|\Z)",
@@ -729,11 +729,11 @@ class WorkflowRunnerPolicyTests(unittest.TestCase):
         self.assertIn("action: publish", packages)
         self.assertIn("runner_pool: ${{ inputs.runner_pool }}", packages)
 
-    def test_distribution_dispatch_defaults_to_private_jit_for_linux(self) -> None:
+    def test_distribution_dispatch_defaults_to_public_hosted_for_linux(self) -> None:
         source = (WORKFLOW.parent / "release-distribution.yml").read_text(encoding="utf-8")
         self.assertNotRegex(source, r"(?m)^  push:")
         dispatch = event_block(source, "workflow_dispatch")
-        for field, value in (("action", "publish"), ("runner_pool", "private")):
+        for field, value in (("action", "publish"), ("runner_pool", "public")):
             input_match = re.search(
                 rf"(?ms)^      {field}:\n(?P<body>.*?)(?=^      [A-Za-z0-9_-]+:|\Z)",
                 dispatch,
@@ -742,7 +742,7 @@ class WorkflowRunnerPolicyTests(unittest.TestCase):
             self.assertIn("required: true", input_match.group("body"))
             self.assertIn(f"          - {value}", input_match.group("body"))
             if field == "runner_pool":
-                self.assertIn("default: private", input_match.group("body"))
+                self.assertIn("default: public", input_match.group("body"))
                 self.assertIn("          - public", input_match.group("body"))
         call = event_block(source, "workflow_call")
         self.assertIn("action:", call)
@@ -925,7 +925,7 @@ class WorkflowRunnerPolicyTests(unittest.TestCase):
             explicit_public_routes = {
                 "bookshelfng-api-differential.yml",
             }
-            private_jit_routes = {
+            optional_private_routes = {
                 "build.yml",
                 "helm-handoff.yml",
                 "standalone-asset-validation.yml",
@@ -933,7 +933,7 @@ class WorkflowRunnerPolicyTests(unittest.TestCase):
                 "semgrep-community.yml",
                 "trivy-filesystem.yml",
             }
-            pool_options = ("public", "private") if path.name in (explicit_public_routes | private_jit_routes) else ("private",)
+            pool_options = ("public", "private") if path.name in (explicit_public_routes | optional_private_routes) else ("public",)
             for field, options in (("action", (action,)), ("runner_pool", pool_options)):
                 input_match = re.search(
                     rf"(?ms)^      {field}:\n(?P<body>.*?)(?=^      [A-Za-z0-9_-]+:|\Z)",
@@ -949,9 +949,7 @@ class WorkflowRunnerPolicyTests(unittest.TestCase):
                         rf"(?m)^          - {re.escape(option)}$",
                         f"{path.name}: {field}",
                     )
-                if path.name in private_jit_routes and field == "runner_pool":
-                    self.assertIn("default: private", input_body, f"{path.name}: {field}")
-                if path.name in explicit_public_routes and field == "runner_pool":
+                if field == "runner_pool":
                     self.assertIn("default: public", input_body, f"{path.name}: {field}")
 
             run_name = source.split("run-name:", 1)[1].split("\non:", 1)[0]

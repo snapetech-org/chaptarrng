@@ -53,13 +53,13 @@ on:
         options:
           - ci
       runner_pool:
-        description: Use private JIT for Linux x64; select hosted only for a documented JIT capability issue
+        description: Use public hosted runners by default; select private JIT only for a required private capability
         required: true
         type: choice
-        default: private
+        default: public
         options:
-          - private
           - public
+          - private
       macos_runner_pool:
         description: Use hosted macOS because the private Apple runner is below its disk floor
         required: true
@@ -114,7 +114,7 @@ on:
         required: false
         type: string
 
-# Build validation runs from an explicit main-branch private-JIT-first dispatch or
+# Build validation runs from an explicit main-branch hosted-first dispatch or
 # an exact release tag passed through the main-branch reusable workflow call.
 # Trusted owner PRs use a metadata-only hosted route to keep PR-controlled work
 # outside the trusted private JIT pool.
@@ -214,8 +214,8 @@ jobs:
         inputs.release_tag != '' &&
         inputs.release_sha != ''
       )
-    # Linux x64 defaults to private JIT. Native macOS/Windows routes remain
-    # explicit because their private capacity is currently unavailable.
+    # Public hosted runners are the default. Private routes remain explicit for
+    # jobs that require capabilities unavailable on hosted runners.
     runs-on: >-
       ${{ matrix.platform == 'macos-intel' && inputs.macos_runner_pool == 'private' &&
           fromJSON(format('{{"group":"private-apple-builds","labels":["self-hosted","macOS","X64","private-apple","ng-shared-main-chaptarrng","ng-main-run-{0}","gha-{0}-{1}-build"]}}', github.run_id, strategy.job-index)) ||

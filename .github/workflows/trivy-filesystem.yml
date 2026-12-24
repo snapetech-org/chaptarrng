@@ -14,10 +14,10 @@ on:
         options:
           - scan
       runner_pool:
-        description: Use the approved private Linux JIT runner
+        description: Use public hosted runners by default; select private JIT only for a required private capability
         required: true
         type: choice
-        default: private
+        default: public
         options:
           - public
           - private

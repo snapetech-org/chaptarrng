@@ -8,16 +8,16 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: Run trusted Linux x64 validation on private JIT
+        description: Run trusted Linux x64 validation on public hosted runners by default
         required: true
         type: choice
         options:
           - ci
       runner_pool:
-        description: Use private JIT for Linux x64; native ARM64 has a separate route
+        description: Use public hosted runners by default; select private JIT only for a required private capability
         required: true
         type: choice
-        default: private
+        default: public
         options:
           - public
           - private

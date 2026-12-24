@@ -17,13 +17,13 @@ on:
         options:
           - publish
       runner_pool:
-        description: Use private JIT for Linux x64 release jobs
+        description: Use public hosted runners by default; select private JIT only for a required private capability
         required: true
         type: choice
-        default: private
+        default: public
         options:
-          - private
           - public
+          - private
       macos_runner_pool:
         description: Use hosted macOS; private Apple JIT is below its disk floor
         required: true
@@ -697,8 +697,8 @@ jobs:
     name: Validate ${{ matrix.rid }} installed migration and rollback before publication
     needs: [release, standalone-assets]
     timeout-minutes: 40
-    # Native Linux ARM64 has no available private JIT image/runner; x64 and x86
-    # installed lanes use the Linux x64 JIT pool.
+    # Native Linux ARM64 stays on its matching hosted route. Select private JIT
+    # only when the job needs a capability unavailable on hosted runners.
     runs-on: >-
       ${{ inputs.runner_pool == 'private' && matrix.rid != 'linux-arm64' && matrix.rid != 'linux-musl-arm64' &&
           fromJSON(format('{{"group":"ng-shared-main-jit","labels":["self-hosted","linux","x64","ng-shared-main-chaptarrng","ng-main-run-{0}","gha-{0}-{1}-installed-handoff"]}}', github.run_id, strategy.job-index)) || matrix.runner }}

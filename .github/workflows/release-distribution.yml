@@ -45,13 +45,13 @@ on:
           - publish
           - retry_chocolatey
       runner_pool:
-        description: Select Linux routing; private JIT is the default and Windows package jobs remain on hosted Windows
+        description: Use public hosted runners by default; select private JIT only for a required private capability
         required: true
         type: choice
-        default: private
+        default: public
         options:
-          - private
           - public
+          - private
       tag:
         description: Published stable release tag to retry
         required: true
