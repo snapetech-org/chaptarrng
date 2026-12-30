@@ -564,6 +564,27 @@ class WorkflowRunnerPolicyTests(unittest.TestCase):
                         f"{workflow_path}: {line}",
                     )
 
+    def test_installed_linux_dispatches_expose_the_job_pool_and_matrix_index(self) -> None:
+        for filename, job, action, suffix, selectors in (
+            ("release.yml", "installed-release-linux", "publish", "installed-handoff", 1),
+            ("standalone-asset-validation.yml", "installed-linux", "ci", "installed-linux", 2),
+        ):
+            with self.subTest(workflow=filename):
+                source = (WORKFLOW.parent / filename).read_text(encoding="utf-8")
+                block = job_block(source, job)
+                gate = block.split("    if: >-", 1)[1].split("    timeout-minutes:", 1)[0]
+                self.assertIn("github.event_name == 'workflow_dispatch'", gate)
+                self.assertIn("github.ref == 'refs/heads/main'", gate)
+                self.assertIn(f"inputs.action == '{action}'", gate)
+                self.assertIn("(inputs.runner_pool == 'private' || inputs.runner_pool == 'public')", gate)
+                self.assertEqual(block.count("gha-{0}-{1}-" + suffix), selectors)
+                self.assertEqual(block.count("github.run_id, strategy.job-index"), selectors)
+                self.assertIn("max-parallel: 2", block)
+                if action == "ci":
+                    self.assertIn("inputs.installed_handoff", gate)
+                    self.assertIn("inputs.arm64_runner_pool == 'private' && inputs.runner_pool != 'private'",
+                                  job_block(source, "verify-runtime-pack-install"))
+
     def test_manual_release_defaults_to_private_linux_jit(self) -> None:
         release = (WORKFLOW.parent / "release.yml").read_text(encoding="utf-8")
         docker = (WORKFLOW.parent / "docker-publish.yml").read_text(encoding="utf-8")

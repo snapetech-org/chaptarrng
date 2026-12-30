@@ -735,6 +735,11 @@ jobs:
   installed-release-linux:
     name: Validate ${{ matrix.rid }} installed migration and rollback before publication
     needs: [release, standalone-assets]
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/main' &&
+      inputs.action == 'publish' &&
+      (inputs.runner_pool == 'private' || inputs.runner_pool == 'public')
     timeout-minutes: 40
     # Native Linux ARM64 stays on its matching hosted route. Select private JIT
     # only when the job needs a capability unavailable on hosted runners.
