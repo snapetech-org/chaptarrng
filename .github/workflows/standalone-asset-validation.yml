@@ -31,7 +31,7 @@ on:
         required: false
         type: string
       arm64_runner_pool:
-        description: Use hosted ARM64 because no private ARM64 runner is currently available
+        description: Use hosted ARM64 by default. Private ARM64 requires a private dispatch and available native capacity.
         required: true
         type: choice
         default: public
@@ -66,6 +66,11 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
         persist-credentials: false
+    - name: Reject a private ARM64 request on a public dispatch
+      if: inputs.installed_handoff && inputs.arm64_runner_pool == 'private' && inputs.runner_pool != 'private'
+      run: |
+        echo "::error::Private ARM64 acceptance requires runner_pool=private. For hosted acceptance select arm64_runner_pool=public."
+        exit 1
     - name: Test Linux x86 and FreeBSD runtime pack installation
       run: bash packaging/scripts/test-install-extra-platform-runtime-packs.sh
     - name: Test extra-platform NuGet source mapping
@@ -439,14 +444,19 @@ jobs:
 
   installed-linux:
     name: Installed ${{ matrix.rid }} No/Manual/Yes and rollback
-    needs: [standalone, extra-standalone]
-    if: inputs.installed_handoff
+    needs: [verify-runtime-pack-install, standalone, extra-standalone]
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/main' &&
+      inputs.action == 'ci' &&
+      (inputs.runner_pool == 'private' || inputs.runner_pool == 'public') &&
+      inputs.installed_handoff
     timeout-minutes: 30
     runs-on: >-
       ${{ matrix.arch == 'x64' && inputs.runner_pool == 'private' &&
-          fromJSON(format('{{"group":"ng-shared-main-jit","labels":["self-hosted","linux","x64","ng-shared-main-chaptarrng","ng-main-run-{0}","gha-{0}-installed-linux-{1}"]}}', github.run_id, strategy.job-index)) ||
+          fromJSON(format('{{"group":"ng-shared-main-jit","labels":["self-hosted","linux","x64","ng-shared-main-chaptarrng","ng-main-run-{0}","gha-{0}-{1}-installed-linux"]}}', github.run_id, strategy.job-index)) ||
           matrix.arch == 'arm64' && inputs.arm64_runner_pool == 'private' &&
-          fromJSON(format('{{"group":"ng-shared-main-jit","labels":["self-hosted","linux","arm64","ng-shared-main-chaptarrng","ng-main-run-{0}","gha-{0}-installed-linux-{1}"]}}', github.run_id, strategy.job-index)) ||
+          fromJSON(format('{{"group":"ng-shared-main-jit","labels":["self-hosted","linux","arm64","ng-shared-main-chaptarrng","ng-main-run-{0}","gha-{0}-{1}-installed-linux"]}}', github.run_id, strategy.job-index)) ||
           matrix.runner }}
     strategy:
       fail-fast: false
