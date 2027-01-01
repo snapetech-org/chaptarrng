@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using NLog;
+using NLog.Common;
 using NLog.Config;
 using NLog.Targets;
 using NzbDrone.Common.Instrumentation;
@@ -20,6 +22,21 @@ namespace NzbDrone.Core.ProgressMessaging
             _commandQueueManager = commandQueueManager;
         }
 
+        // NLog normally holds SyncRoot through Write. An event handler may need
+        // this target to log before it can release its dispatch slot.
+        protected override void WriteAsyncThreadSafe(AsyncLogEventInfo logEvent)
+        {
+            base.Write(logEvent);
+        }
+
+        protected override void WriteAsyncThreadSafe(IList<AsyncLogEventInfo> logEvents)
+        {
+            for (var i = 0; i < logEvents.Count; i++)
+            {
+                WriteAsyncThreadSafe(logEvents[i]);
+            }
+        }
+
         protected override void Write(LogEventInfo logEvent)
         {
             var command = ProgressMessageContext.CommandModel;
@@ -36,7 +53,16 @@ namespace NzbDrone.Core.ProgressMessaging
 
             try
             {
-                _commandQueueManager.SetProgressMessage(command, CleanseLogMessage.Cleanse(logEvent.FormattedMessage));
+                lock (SyncRoot)
+                {
+                    if (!IsInitialized)
+                    {
+                        return;
+                    }
+
+                    _commandQueueManager.SetProgressMessage(command, CleanseLogMessage.Cleanse(logEvent.FormattedMessage));
+                }
+
                 _eventAggregator.PublishEvent(new CommandUpdatedEvent(command));
             }
             finally
